@@ -10,6 +10,7 @@ export { Skeleton } from "./primitives/Skeleton";
 export { Spinner } from "./primitives/Spinner";
 export { toast, Toaster } from "./primitives/Toaster";
 
+export { Alert } from "./patterns/Alert";
 export { EmptyState } from "./patterns/EmptyState";
 export { ErrorState } from "./patterns/ErrorState";
 export { FormField } from "./patterns/FormField";

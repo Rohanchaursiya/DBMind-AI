@@ -66,7 +66,15 @@ Mailpit at http://localhost:8025.
 ```bash
 make lint        # ESLint (including layer boundaries) + Prettier
 make test        # unit and integration tests for all apps
-make test-e2e    # Playwright smoke tests
+make test-e2e    # Playwright tests (browser smoke tests)
+```
+
+The full-stack Playwright tests (for example sign-up through to the verification email) need the
+API, its database and Mailpit:
+
+```bash
+docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db mailpit api
+E2E_FULL_STACK=1 pnpm test:e2e
 ```
 
 Java integration tests use Testcontainers, so Docker must be running. A pre-commit hook lints and

@@ -76,7 +76,7 @@ jobs:
 
   e2e:
     needs: changes
-    if: needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.java == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +85,16 @@ jobs:
           node-version: 22
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm --filter @dbmind/web exec playwright install --with-deps chromium
+      - name: Start API, database and Mailpit
+        run: |
+          docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db mailpit api
+          timeout 180 sh -c 'until curl -sf http://localhost:8080/actuator/health; do sleep 3; done'
       - run: pnpm test:e2e
+        env:
+          E2E_FULL_STACK: "1"
+      - name: API logs
+        if: failure()
+        run: docker compose -f infra/docker/compose.yml logs api
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -38,7 +38,16 @@ ai.dbmind.api.<module>/
   the `limit`/`cursor` parameters and `PageInfo` schema from the contract.
 - **Audit.** Sensitive actions call `AuditTrail.record(...)` inside the same transaction.
   Metadata never contains secrets.
-- **Security.** Deny by default; public endpoints are listed explicitly in `SecurityConfig`.
+- **Security.** Deny by default. A module makes an endpoint public by declaring a `PublicEndpoints`
+  bean next to its controller; `SecurityConfig` knows no module URLs.
+- **Side effects through events.** Work that must not run inside the request's transaction (emails,
+  later notifications and jobs) is triggered by a domain event handled by an
+  `@ApplicationModuleListener`. Events are stored in `event_publication` (transactional outbox) and
+  retried until the listener succeeds. Events carry ids, never secrets.
+- **Outbound ports in the shared kernel.** Capabilities several modules need (`EmailSender`,
+  `AuditTrail`) are ports in `shared`; adapters live in `shared.infrastructure`.
+- **Persistence model is separate from the domain model.** JPA entities live in a module's
+  `infrastructure` package and map to plain domain classes, so domain code has no JPA annotations.
 - **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`; another tenant's
   resource returns 404, never 403.
 

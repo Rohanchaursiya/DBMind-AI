@@ -56,6 +56,8 @@ services:
     build: { context: ../.., dockerfile: apps/api/Dockerfile }
     environment:
       APP_DB_URL: jdbc:postgresql://app-db:5432/dbmind
+      MAIL_HOST: mailpit
+      WEB_BASE_URL: http://localhost:5173
     ports: ["8080:8080"]
     depends_on:
       app-db: { condition: service_healthy }

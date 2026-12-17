@@ -1,35 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRouteWithContext,
-  createRoute,
-  createRouter,
-  type RouterHistory,
-} from "@tanstack/react-router";
-import { AppShell } from "./layout/AppShell";
-import { navigationItems } from "./navigation";
-import { ModulePlaceholderPage } from "./pages/ModulePlaceholderPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { RouteErrorPage } from "./pages/RouteErrorPage";
+import { createMemoryHistory, createRouter, type RouterHistory } from "@tanstack/react-router";
+import { appRoutes } from "./routes/app-routes";
+import { authRoutes } from "./routes/auth-routes";
+import { appLayoutRoute, authLayoutRoute, rootRoute } from "./routes/root";
 
-export type RouterContext = { queryClient: QueryClient };
+export type { RouterContext } from "./routes/root";
 
-const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: AppShell,
-  notFoundComponent: NotFoundPage,
-  errorComponent: RouteErrorPage,
-});
-
-// Placeholder routes for modules not built yet. Each feature replaces its entry with real routes.
-const placeholderRoutes = navigationItems.map((item) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: item.path,
-    component: () => <ModulePlaceholderPage item={item} />,
-  }),
-);
-
-const routeTree = rootRoute.addChildren(placeholderRoutes);
+const routeTree = rootRoute.addChildren([
+  appLayoutRoute.addChildren(appRoutes),
+  authLayoutRoute.addChildren(authRoutes),
+]);
 
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
   return createRouter({

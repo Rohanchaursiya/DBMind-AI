@@ -15,11 +15,14 @@
   "dependencies": {
     "@dbmind/api-client": "workspace:*",
     "@dbmind/ui": "workspace:*",
+    "@hookform/resolvers": "^7.0.22",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@dbmind/config": "workspace:*",

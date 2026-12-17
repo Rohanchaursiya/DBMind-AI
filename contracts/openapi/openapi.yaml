@@ -12,6 +12,8 @@ info:
 tags:
   - name: meta
     description: Service information
+  - name: auth
+    description: Account registration and email verification
 
 paths:
   /api/v1/meta:
@@ -27,6 +29,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Meta"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account and send a verification email
+      description: >
+        Always answers 202, whether or not the email already has an account, so the endpoint cannot
+        be used to discover registered emails. The owner of an existing account is emailed instead.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "202":
+          description: Accepted. Check your email.
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/auth/verify-email:
+    post:
+      tags: [auth]
+      operationId: verifyEmail
+      summary: Confirm an email address with the token from the verification email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+      responses:
+        "204":
+          description: Email verified
+        default:
+          description: "`auth.verification_token_invalid` (422) when the token is unknown, used or expired."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /api/v1/auth/verify-email/resend:
+    post:
+      tags: [auth]
+      operationId: resendVerificationEmail
+      summary: Send a new verification email
+      description: Always answers 202. An email is sent only to unverified accounts, at most once a minute.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendVerificationRequest"
+      responses:
+        "202":
+          description: Accepted
         default:
           $ref: "#/components/responses/Problem"
 
@@ -112,6 +176,43 @@ components:
           type: string
         message:
           type: string
+
+    RegisterRequest:
+      type: object
+      required: [email, password, displayName]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    VerifyEmailRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    ResendVerificationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
 
     PageInfo:
       type: object
