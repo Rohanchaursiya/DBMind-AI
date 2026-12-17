@@ -8,7 +8,10 @@ shop.users.insertMany(
     createdAt: new Date(Date.now() - i * 86400000),
   })),
 );
-const userIds = shop.users.find({}, { _id: 1 }).toArray().map((u) => u._id);
+const userIds = shop.users
+  .find({}, { _id: 1 })
+  .toArray()
+  .map((u) => u._id);
 
 shop.orders.insertMany(
   Array.from({ length: 1000 }, (_, i) => ({
@@ -25,5 +28,8 @@ shop.orders.createIndex({ userId: 1 });
 db.getSiblingDB("admin").createUser({
   user: "dbmind_reader",
   pwd: "reader",
-  roles: [{ role: "read", db: "shop" }, { role: "clusterMonitor", db: "admin" }],
+  roles: [
+    { role: "read", db: "shop" },
+    { role: "clusterMonitor", db: "admin" },
+  ],
 });

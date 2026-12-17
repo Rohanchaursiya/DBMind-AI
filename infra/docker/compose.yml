@@ -1,5 +1,5 @@
 # Local development infrastructure.
-#   make infra-up                         -> app Postgres, Redis, and two sample target databases
+#   make infra-up                         -> app Postgres, Redis, Mailpit and two sample target databases
 #   docker compose ... --profile apps up  -> also runs api, collector and ai in containers
 name: dbmind
 
@@ -22,11 +22,17 @@ services:
     image: redis:8-alpine
     ports: ["6379:6379"]
 
+  # Catches every email the app sends in development. Web UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports: ["1025:1025", "8025:8025"]
+
   # --- Sample "customer" databases to connect to from the UI ---
 
   sample-postgres:
     image: postgres:17-alpine
-    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+    command:
+      ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
     environment:
       POSTGRES_DB: shop
       POSTGRES_USER: admin

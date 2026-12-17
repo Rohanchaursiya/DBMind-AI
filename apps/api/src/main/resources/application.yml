@@ -14,6 +14,9 @@ spring:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
 
 server:
   port: 8080
@@ -28,7 +31,3 @@ management:
     health:
       probes:
         enabled: true
-
-springdoc:
-  api-docs:
-    path: /api/openapi

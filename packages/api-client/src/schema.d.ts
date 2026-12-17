@@ -31,9 +31,49 @@ export interface components {
             version: string;
             supportedDatabases: components["schemas"]["DatabaseType"][];
         };
+        /** @description RFC 9457 problem details, extended with a stable error code. */
+        Problem: {
+            /** @example urn:dbmind:problem:validation.failed */
+            type?: string;
+            title: string;
+            status: number;
+            detail?: string;
+            instance?: string;
+            /**
+             * @description Stable, machine-readable error code, e.g. `connection.name_taken`.
+             * @example validation.failed
+             */
+            code: string;
+            /** @description Field-level validation errors. */
+            errors?: components["schemas"]["FieldError"][];
+        };
+        FieldError: {
+            field: string;
+            message: string;
+        };
+        /** @description Cursor pagination metadata, embedded in every paged response. */
+        PageInfo: {
+            /** @description Pass as `cursor` to get the next page. Absent on the last page. */
+            nextCursor?: string;
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Error */
+        Problem: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Page size (1-100, default 25). */
+        Limit: number;
+        /** @description Opaque cursor from a previous page's `nextCursor`. */
+        Cursor: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -58,6 +98,7 @@ export interface operations {
                     "application/json": components["schemas"]["Meta"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
 }

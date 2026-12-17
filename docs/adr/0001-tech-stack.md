@@ -50,6 +50,7 @@ reaches Phase 4 (self-hosted collectors, RBAC, more engines) without rewrites.
 ## Consequences
 
 - Three toolchains (pnpm, Gradle, uv); the root `Makefile` is the single entry point.
-- TypeScript 7 is used for the web app. `packages/api-client` pins TypeScript 5 because
-  openapi-typescript uses the TypeScript compiler API, which TypeScript 7 does not provide.
+- TypeScript is pinned to 5.9 across the monorepo (pnpm catalog). typescript-eslint and
+  openapi-typescript use the TypeScript compiler API, which TypeScript 7 no longer provides;
+  revisit when they support it. (Updated in ADR 0002.)
 - Adding a database engine means adding one `libs/adapter-*` module; nothing else changes.
