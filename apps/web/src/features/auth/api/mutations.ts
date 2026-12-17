@@ -24,3 +24,18 @@ export function useResendVerification() {
     meta: { handlesError: true },
   });
 }
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) => unwrap(api.POST("/api/v1/auth/password/forgot", { body: { email } })),
+    meta: { handlesError: true },
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (input: { token: string; password: string }) =>
+      unwrap(api.POST("/api/v1/auth/password/reset", { body: input })),
+    meta: { handlesError: true },
+  });
+}

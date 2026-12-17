@@ -23,4 +23,9 @@ class Argon2PasswordHasher implements PasswordHasher {
     public String hash(String rawPassword) {
         return encoder.encode(rawPassword);
     }
+
+    @Override
+    public boolean matches(String rawPassword, String hash) {
+        return rawPassword != null && hash != null && encoder.matches(rawPassword, hash);
+    }
 }

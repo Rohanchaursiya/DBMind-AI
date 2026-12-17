@@ -12,7 +12,7 @@ public final class User {
     private final UUID id;
     private final EmailAddress email;
     private final String displayName;
-    private final String passwordHash;
+    private String passwordHash;
     private final Instant createdAt;
     private boolean emailVerified;
 
@@ -39,6 +39,11 @@ public final class User {
     public static User restore(UUID id, EmailAddress email, String displayName, String passwordHash,
             boolean emailVerified, Instant createdAt) {
         return new User(id, email, displayName, passwordHash, emailVerified, createdAt);
+    }
+
+    /** Replaces the password. The new value must already be hashed and checked against the policy. */
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = Objects.requireNonNull(newPasswordHash, "newPasswordHash");
     }
 
     /** Idempotent: verifying twice is not an error. */

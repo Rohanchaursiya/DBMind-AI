@@ -2,23 +2,20 @@ package ai.dbmind.api.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
+import ai.dbmind.api.CapturedMailConfiguration;
 import ai.dbmind.api.TestcontainersConfiguration;
 import ai.dbmind.api.shared.mail.EmailMessage;
-import ai.dbmind.api.shared.mail.EmailSender;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -26,7 +23,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 /** The whole registration flow over HTTP, against a real Postgres, with emails captured in memory. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, RegistrationFlowIT.CapturedMail.class})
+@Import({TestcontainersConfiguration.class, CapturedMailConfiguration.class})
 class RegistrationFlowIT {
 
     private static final Pattern TOKEN = Pattern.compile("token=([A-Za-z0-9_-]+)");
@@ -81,7 +78,7 @@ class RegistrationFlowIT {
         String token = tokenIn(awaitEmailTo(email));
 
         String storedHash = jdbc.sql("""
-                SELECT t.token_hash FROM email_verification_tokens t JOIN users u ON u.id = t.user_id
+                SELECT t.token_hash FROM one_time_tokens t JOIN users u ON u.id = t.user_id
                 WHERE u.email = ?""").param(email).query(String.class).single();
         String passwordHash = jdbc.sql("SELECT password_hash FROM users WHERE email = ?")
                 .param(email).query(String.class).single();
@@ -106,7 +103,7 @@ class RegistrationFlowIT {
     }
 
     private org.springframework.test.web.servlet.assertj.MvcTestResult post(String uri, String json) {
-        return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+        return mvc.post().uri(uri).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 
     private static String registration(String email) {
@@ -135,20 +132,5 @@ class RegistrationFlowIT {
 
     private static String uniqueEmail() {
         return "user-" + UUID.randomUUID() + "@example.com";
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class CapturedMail {
-
-        @Bean
-        List<EmailMessage> outbox() {
-            return new CopyOnWriteArrayList<>();
-        }
-
-        @Bean
-        @Primary
-        EmailSender capturingEmailSender(List<EmailMessage> outbox) {
-            return outbox::add;
-        }
     }
 }

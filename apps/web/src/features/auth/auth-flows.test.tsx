@@ -31,7 +31,7 @@ describe("email verification", () => {
     await user.click(await screen.findByRole("button", { name: "Confirm email" }));
 
     expect(await screen.findByRole("heading", { name: "Email confirmed" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Continue to DBMind" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
 
   it("offers a new link when the token is rejected", async () => {

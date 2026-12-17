@@ -5,10 +5,25 @@ import { useState } from "react";
 import { createQueryClient } from "@/shared/api/query-client";
 import { createAppRouter } from "./router";
 
-/** Composition root: creates the app-wide services once and provides them. */
+/** Composition root: creates the app-wide services once and wires them together. */
+function createServices() {
+  // The query client is created before the router, so it reaches the router through this holder.
+  const services: { router?: ReturnType<typeof createAppRouter> } = {};
+  const queryClient = createQueryClient({
+    onSessionEnded: () => {
+      const router = services.router;
+      if (router && router.state.location.pathname !== "/login") {
+        void router.navigate({ to: "/login", search: { redirect: router.state.location.href } });
+      }
+    },
+  });
+  const router = createAppRouter(queryClient);
+  services.router = router;
+  return { queryClient, router };
+}
+
 export function App() {
-  const [queryClient] = useState(createQueryClient);
-  const [router] = useState(() => createAppRouter(queryClient));
+  const [{ queryClient, router }] = useState(createServices);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,7 +1,9 @@
 package ai.dbmind.api.identity.application;
 
 import ai.dbmind.api.identity.domain.EmailAddress;
-import ai.dbmind.api.identity.domain.EmailVerificationToken;
+import ai.dbmind.api.identity.domain.OneTimeToken;
+import ai.dbmind.api.identity.domain.TokenPurpose;
+import ai.dbmind.api.identity.domain.RefreshToken;
 import ai.dbmind.api.identity.domain.User;
 import ai.dbmind.api.shared.audit.AuditEvent;
 import ai.dbmind.api.shared.audit.AuditTrail;
@@ -46,38 +48,39 @@ final class Fakes {
         }
     }
 
-    static final class InMemoryTokens implements VerificationTokens {
+    static final class InMemoryTokens implements OneTimeTokens {
 
-        final Map<UUID, EmailVerificationToken> byId = new HashMap<>();
+        final Map<UUID, OneTimeToken> byId = new HashMap<>();
 
         @Override
-        public void add(EmailVerificationToken token) {
+        public void add(OneTimeToken token) {
             byId.put(token.id(), token);
         }
 
         @Override
-        public void update(EmailVerificationToken token) {
+        public void update(OneTimeToken token) {
             byId.put(token.id(), token);
         }
 
         @Override
-        public Optional<EmailVerificationToken> findByHash(String tokenHash) {
+        public Optional<OneTimeToken> findByHash(String tokenHash) {
             return byId.values().stream().filter(token -> token.tokenHash().equals(tokenHash)).findFirst();
         }
 
         @Override
-        public Optional<Instant> latestIssuedAt(UUID userId) {
+        public Optional<Instant> latestIssuedAt(UUID userId, TokenPurpose purpose) {
             return byId.values().stream()
-                    .filter(token -> token.userId().equals(userId))
-                    .map(EmailVerificationToken::createdAt)
+                    .filter(token -> token.userId().equals(userId) && token.purpose() == purpose)
+                    .map(OneTimeToken::createdAt)
                     .max(Instant::compareTo);
         }
 
         @Override
-        public void revokeOutstanding(UUID userId, Instant now) {
+        public void revokeOutstanding(UUID userId, TokenPurpose purpose, Instant now) {
             byId.values().stream()
-                    .filter(token -> token.userId().equals(userId) && token.usedAt() == null)
-                    .forEach(token -> token.consume(now));
+                    .filter(token -> token.userId().equals(userId) && token.purpose() == purpose
+                            && token.usedAt() == null)
+                    .forEach(token -> token.markUsed(now));
         }
     }
 
@@ -112,5 +115,76 @@ final class Fakes {
     }
 
     /** Stands in for Argon2 so tests stay fast. */
-    static final PasswordHasher PLAIN_HASHER = raw -> "{test}" + raw;
+    static final PasswordHasher PLAIN_HASHER = new PasswordHasher() {
+        @Override
+        public String hash(String rawPassword) {
+            return "{test}" + rawPassword;
+        }
+
+        @Override
+        public boolean matches(String rawPassword, String hash) {
+            return hash.equals("{test}" + rawPassword);
+        }
+    };
+
+    static final class InMemoryRefreshTokens implements RefreshTokens {
+
+        final Map<UUID, RefreshToken> byId = new HashMap<>();
+
+        @Override
+        public void add(RefreshToken token) {
+            byId.put(token.id(), token);
+        }
+
+        @Override
+        public void update(RefreshToken token) {
+            byId.put(token.id(), token);
+        }
+
+        @Override
+        public Optional<RefreshToken> findByHash(String tokenHash) {
+            return byId.values().stream().filter(token -> token.tokenHash().equals(tokenHash)).findFirst();
+        }
+
+        @Override
+        public void revokeFamily(UUID familyId, Instant now) {
+            byId.values().stream().filter(token -> token.familyId().equals(familyId)).forEach(token -> token.revoke(now));
+        }
+
+        @Override
+        public void revokeAllForUser(UUID userId, Instant now) {
+            byId.values().stream().filter(token -> token.userId().equals(userId)).forEach(token -> token.revoke(now));
+        }
+
+        long activeInFamily(UUID familyId) {
+            return byId.values().stream().filter(t -> t.familyId().equals(familyId) && !t.isRevoked()).count();
+        }
+    }
+
+    /** Access tokens that are readable in assertions: "access-for-<userId>". */
+    static final AccessTokens FAKE_ACCESS_TOKENS =
+            (userId, now) -> new AccessTokens.IssuedAccessToken("access-for-" + userId, now.plusSeconds(900));
+
+    static final class CountingLimiter implements LoginAttemptLimiter {
+
+        final Map<String, Integer> failures = new HashMap<>();
+        int limit = Integer.MAX_VALUE;
+
+        @Override
+        public void checkAllowed(String accountKey, String clientAddress) {
+            if (failures.getOrDefault(accountKey, 0) >= limit) {
+                throw new ai.dbmind.api.identity.domain.TooManyLoginAttemptsException();
+            }
+        }
+
+        @Override
+        public void recordFailure(String accountKey, String clientAddress) {
+            failures.merge(accountKey, 1, Integer::sum);
+        }
+
+        @Override
+        public void reset(String accountKey) {
+            failures.remove(accountKey);
+        }
+    }
 }

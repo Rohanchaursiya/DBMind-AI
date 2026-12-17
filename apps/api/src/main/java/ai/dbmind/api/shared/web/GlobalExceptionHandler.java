@@ -1,8 +1,6 @@
 package ai.dbmind.api.shared.web;
 
 import ai.dbmind.api.shared.error.DomainException;
-import ai.dbmind.api.shared.error.ErrorCategory;
-import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,22 +30,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    static final String TYPE_PREFIX = "urn:dbmind:problem:";
-
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    private static final Map<ErrorCategory, HttpStatus> STATUS_BY_CATEGORY = Map.of(
-            ErrorCategory.INVALID_INPUT, HttpStatus.UNPROCESSABLE_CONTENT,
-            ErrorCategory.UNAUTHENTICATED, HttpStatus.UNAUTHORIZED,
-            ErrorCategory.FORBIDDEN, HttpStatus.FORBIDDEN,
-            ErrorCategory.NOT_FOUND, HttpStatus.NOT_FOUND,
-            ErrorCategory.CONFLICT, HttpStatus.CONFLICT,
-            ErrorCategory.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS,
-            ErrorCategory.UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE);
 
     @ExceptionHandler(DomainException.class)
     ProblemDetail handleDomain(DomainException ex) {
-        return problem(STATUS_BY_CATEGORY.get(ex.category()), ex.code(), ex.getMessage());
+        return Problems.from(ex);
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -57,6 +44,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        if (ex instanceof org.springframework.security.web.csrf.CsrfException) {
+            return problem(HttpStatus.FORBIDDEN, "auth.csrf_invalid", "Your session is out of date. Reload the page.");
+        }
         return problem(HttpStatus.FORBIDDEN, "auth.forbidden", "You do not have permission to do this.");
     }
 
@@ -98,7 +88,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             String reason = HttpStatus.resolve(statusCode.value()) instanceof HttpStatus known
                     ? known.name().toLowerCase(Locale.ROOT)
                     : String.valueOf(statusCode.value());
-            withCode(problem, "request." + reason);
+            Problems.withCode(problem, "request." + reason);
         }
         return response;
     }
@@ -114,12 +104,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static ProblemDetail problem(HttpStatus status, String code, String detail) {
-        return withCode(ProblemDetail.forStatusAndDetail(status, detail), code);
-    }
-
-    private static ProblemDetail withCode(ProblemDetail problem, String code) {
-        problem.setType(URI.create(TYPE_PREFIX + code));
-        problem.setProperty("code", code);
-        return problem;
+        return Problems.of(status, code, detail);
     }
 }

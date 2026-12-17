@@ -20,6 +20,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -34,9 +38,20 @@ spring:
 dbmind:
   mail:
     from: "DBMind AI <no-reply@dbmind.local>"
+  auth:
+    # DEVELOPMENT ONLY. Production must set AUTH_JWT_SECRET to a random value of at least 32 bytes.
+    jwt-secret: ${AUTH_JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    access-token-ttl: 15m
+    refresh-token-ttl: 14d
+    # Browsers accept Secure cookies on http://localhost in most cases; set false for plain-HTTP dev setups.
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    max-failed-attempts-per-account: 10
+    max-failed-attempts-per-client: 50
+    attempt-window: 15m
   identity:
     web-base-url: ${WEB_BASE_URL:http://localhost:5173}
     verification-token-ttl: 24h
+    password-reset-token-ttl: 1h
     resend-cooldown: 60s
 
 server:

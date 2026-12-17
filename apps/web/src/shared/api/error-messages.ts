@@ -6,6 +6,7 @@ import { ApiError } from "./api-error";
  */
 const MESSAGES: Readonly<Record<string, string>> = {
   "auth.unauthenticated": "Your session has ended. Please sign in again.",
+  "auth.csrf_invalid": "Your session is out of date. Reload the page and try again.",
   "auth.forbidden": "You do not have permission to do this.",
   "internal.error": "Something went wrong on our side. Please try again.",
   "network.unreachable": "Cannot reach the server. Check your connection.",

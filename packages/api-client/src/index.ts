@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
+export type { Middleware } from "openapi-fetch";
 export type Schemas = components["schemas"];
 export type DatabaseType = Schemas["DatabaseType"];
 

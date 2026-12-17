@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** VerificationMailer and VerifyEmail together: send a link, then follow it. */
+/** AccountMailer and VerifyEmail together: send a link, then follow it. */
 class VerificationFlowTest {
 
     private static final Pattern TOKEN = Pattern.compile("token=([A-Za-z0-9_-]+)");
@@ -32,9 +32,9 @@ class VerificationFlowTest {
     private final RecordingEmailSender mail = new RecordingEmailSender();
     private final SecureTokens secureTokens = new SecureTokens();
     private final IdentityProperties properties = new IdentityProperties(URI.create("http://app.test"),
-            Duration.ofHours(24), Duration.ofSeconds(60));
+            Duration.ofHours(24), Duration.ofHours(1), Duration.ofSeconds(60));
 
-    private final VerificationMailer mailer = new VerificationMailer(users, tokens, secureTokens,
+    private final AccountMailer mailer = new AccountMailer(users, tokens, secureTokens,
             new IdentityEmails(properties), mail, new UuidV7Generator(clock), clock, properties);
     private final VerifyEmail verifyEmail =
             new VerifyEmail(tokens, users, secureTokens, clock, new RecordingAuditTrail());

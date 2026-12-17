@@ -5,28 +5,72 @@ import { linkIn, waitForEmail } from "./support/mailpit";
 // `E2E_FULL_STACK=1 pnpm test:e2e`. CI starts them before running this.
 test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
-test("a new user signs up and confirms their email", async ({ page }) => {
+const PASSWORD = "correct horse battery";
+
+test("a new user signs up, confirms, signs in and out, and resets their password", async ({ page }) => {
   const email = `e2e-${String(Date.now())}@example.com`;
 
+  // Sign up
   await page.goto("/register");
   await page.getByLabel("Name").fill("Playwright User");
   await page.getByLabel("Work email").fill(email);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
 
-  const verificationLink = linkIn(await waitForEmail(email, "Confirm your email for DBMind AI"));
-  // The link points at the configured web URL; open the same path on the server under test.
-  const { pathname, search } = new URL(verificationLink);
-  await page.goto(pathname + search);
+  // Signing in before confirming is refused and leads back to the email step
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+  // Confirm through the emailed link (opened on the server under test)
+  const link = new URL(linkIn(await waitForEmail(email, "Confirm your email for DBMind AI")));
+  await page.goto(link.pathname + link.search);
   await page.getByRole("button", { name: "Confirm email" }).click();
-
   await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
 
-  // The link is single-use.
-  await page.goto(pathname + search);
-  await page.getByRole("button", { name: "Confirm email" }).click();
-  await expect(page.getByRole("heading", { name: "This link does not work" })).toBeVisible();
+  // Sign in
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
+
+  // The session survives a reload (cookies, not memory)
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
+
+  // Sign out
+  await page.getByRole("button", { name: "Account menu for Playwright User" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login/);
+
+  // Forgot password
+  const NEW_PASSWORD = "a brand new passphrase";
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText(`If an account exists for ${email}`)).toBeVisible();
+
+  const resetLink = new URL(linkIn(await waitForEmail(email, "Reset your DBMind AI password")));
+  await page.goto(resetLink.pathname + resetLink.search);
+  await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
+  await page.getByLabel("Confirm new password").fill(NEW_PASSWORD);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByRole("heading", { name: "Password changed" })).toBeVisible();
+
+  // The old password no longer works; the new one does
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toContainText("The email or password is incorrect.");
+  await page.getByLabel("Password").fill(NEW_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 });

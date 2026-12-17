@@ -77,6 +77,9 @@ docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db m
 E2E_FULL_STACK=1 pnpm test:e2e
 ```
 
+Playwright starts its own dev server. If `pnpm dev` is already running, point the tests at it
+instead (Vite allows only one dev server per project): `E2E_BASE_URL=http://localhost:5173`.
+
 Java integration tests use Testcontainers, so Docker must be running. A pre-commit hook lints and
 formats staged files.
 
