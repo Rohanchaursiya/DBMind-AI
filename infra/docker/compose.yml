@@ -57,10 +57,13 @@ services:
     environment:
       APP_DB_URL: jdbc:postgresql://app-db:5432/dbmind
       MAIL_HOST: mailpit
+      REDIS_HOST: redis
       WEB_BASE_URL: http://localhost:5173
+      AUTH_COOKIE_SECURE: "false"
     ports: ["8080:8080"]
     depends_on:
       app-db: { condition: service_healthy }
+      redis: { condition: service_started }
 
   collector:
     profiles: [apps]

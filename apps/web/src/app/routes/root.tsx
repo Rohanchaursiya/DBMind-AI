@@ -4,6 +4,7 @@ import { AppShell } from "../layout/AppShell";
 import { AuthLayout } from "../layout/AuthLayout";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
+import { requireSignedIn } from "./guards";
 
 export type RouterContext = { queryClient: QueryClient };
 
@@ -17,6 +18,7 @@ export const rootRoute = createRootRouteWithContext<RouterContext>()({
 export const appLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
+  beforeLoad: (args) => requireSignedIn(args),
   component: AppShell,
 });
 

@@ -5,9 +5,11 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * @param webBaseUrl           where the web app runs; used to build links in emails
- * @param verificationTokenTtl how long a verification link stays valid
- * @param resendCooldown       minimum time between two verification emails to the same account
+ * @param webBaseUrl            where the web app runs; used to build links in emails
+ * @param verificationTokenTtl  how long an email verification link stays valid
+ * @param passwordResetTokenTtl how long a password reset link stays valid; short, as it grants account access
+ * @param resendCooldown        minimum time between two emails of the same kind to the same account
  */
 @ConfigurationProperties("dbmind.identity")
-public record IdentityProperties(URI webBaseUrl, Duration verificationTokenTtl, Duration resendCooldown) {}
+public record IdentityProperties(URI webBaseUrl, Duration verificationTokenTtl, Duration passwordResetTokenTtl,
+        Duration resendCooldown) {}

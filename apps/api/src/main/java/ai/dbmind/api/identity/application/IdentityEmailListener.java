@@ -1,5 +1,6 @@
 package ai.dbmind.api.identity.application;
 
+import ai.dbmind.api.identity.domain.PasswordResetRequested;
 import ai.dbmind.api.identity.domain.RegistrationAttemptedForExistingAccount;
 import ai.dbmind.api.identity.domain.VerificationEmailRequested;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -13,9 +14,9 @@ import org.springframework.stereotype.Component;
 @Component
 class IdentityEmailListener {
 
-    private final VerificationMailer mailer;
+    private final AccountMailer mailer;
 
-    IdentityEmailListener(VerificationMailer mailer) {
+    IdentityEmailListener(AccountMailer mailer) {
         this.mailer = mailer;
     }
 
@@ -27,5 +28,10 @@ class IdentityEmailListener {
     @ApplicationModuleListener
     void on(RegistrationAttemptedForExistingAccount event) {
         mailer.sendAccountExistsNotice(event.userId());
+    }
+
+    @ApplicationModuleListener
+    void on(PasswordResetRequested event) {
+        mailer.sendPasswordReset(event.userId());
     }
 }

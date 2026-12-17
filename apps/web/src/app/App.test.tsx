@@ -1,30 +1,26 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { createTestRouter } from "./router";
+import { beforeEach, describe, expect, it } from "vitest";
+import { signedIn } from "@/shared/test/handlers";
+import { renderAppAt } from "@/shared/test/render-app";
+import { server } from "@/shared/test/server";
 
-function renderAt(path: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={createTestRouter(queryClient, path)} />
-    </QueryClientProvider>,
-  );
-}
+describe("App shell (signed in)", () => {
+  beforeEach(() => {
+    server.use(...signedIn);
+  });
 
-describe("App shell", () => {
-  it("renders the sidebar and the current module", async () => {
-    renderAt("/schema");
+  it("renders the sidebar, the current module and the user", async () => {
+    renderAppAt("/schema");
 
     expect(await screen.findByRole("heading", { name: "Schema Explorer" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
     expect(await screen.findByText("API 0.1.0-test")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Account menu for Ann Lee" })).toBeInTheDocument();
   });
 
   it("navigates between modules", async () => {
-    renderAt("/");
+    renderAppAt("/");
     await screen.findByRole("heading", { name: "Overview" });
 
     await userEvent.click(screen.getByRole("link", { name: "Documentation" }));
@@ -34,7 +30,17 @@ describe("App shell", () => {
   });
 
   it("shows a not-found page for unknown paths", async () => {
-    renderAt("/does-not-exist");
+    renderAppAt("/does-not-exist");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  });
+});
+
+describe("App shell (signed out)", () => {
+  it("sends visitors to sign-in and remembers where they were going", async () => {
+    const { router } = renderAppAt("/schema?table=users");
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+    expect(router.state.location.search).toEqual({ redirect: "/schema?table=users" });
   });
 });

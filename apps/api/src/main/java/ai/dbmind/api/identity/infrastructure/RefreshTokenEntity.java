@@ -1,6 +1,6 @@
 package ai.dbmind.api.identity.infrastructure;
 
-import ai.dbmind.api.identity.domain.EmailVerificationToken;
+import ai.dbmind.api.identity.domain.RefreshToken;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -9,14 +9,17 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "email_verification_tokens")
-class EmailVerificationTokenEntity {
+@Table(name = "refresh_tokens")
+class RefreshTokenEntity {
 
     @Id
     private UUID id;
 
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
+
+    @Column(name = "family_id", nullable = false, updatable = false)
+    private UUID familyId;
 
     @Column(name = "token_hash", nullable = false, updatable = false)
     private String tokenHash;
@@ -27,27 +30,28 @@ class EmailVerificationTokenEntity {
     @Column(name = "expires_at", nullable = false, updatable = false)
     private Instant expiresAt;
 
-    @Column(name = "used_at")
-    private Instant usedAt;
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
 
-    protected EmailVerificationTokenEntity() {}
+    protected RefreshTokenEntity() {}
 
-    static EmailVerificationTokenEntity from(EmailVerificationToken token) {
-        var entity = new EmailVerificationTokenEntity();
+    static RefreshTokenEntity from(RefreshToken token) {
+        var entity = new RefreshTokenEntity();
         entity.id = token.id();
         entity.userId = token.userId();
+        entity.familyId = token.familyId();
         entity.tokenHash = token.tokenHash();
         entity.createdAt = token.createdAt();
         entity.expiresAt = token.expiresAt();
-        entity.usedAt = token.usedAt();
+        entity.revokedAt = token.revokedAt();
         return entity;
     }
 
-    void copyFrom(EmailVerificationToken token) {
-        usedAt = token.usedAt();
+    void copyFrom(RefreshToken token) {
+        revokedAt = token.revokedAt();
     }
 
-    EmailVerificationToken toDomain() {
-        return EmailVerificationToken.restore(id, userId, tokenHash, createdAt, expiresAt, usedAt);
+    RefreshToken toDomain() {
+        return RefreshToken.restore(id, userId, familyId, tokenHash, createdAt, expiresAt, revokedAt);
     }
 }

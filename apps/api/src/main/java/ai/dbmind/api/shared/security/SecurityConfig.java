@@ -8,11 +8,18 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfFilter;
 
 /**
- * Deny-by-default baseline. Endpoints are public only when a module declares them through
- * {@link PublicEndpoints}. Cookie-based sessions and CSRF protection are added with login
- * (feat/auth-session); until then no request can authenticate, so CSRF has nothing to protect.
+ * Deny-by-default baseline.
+ *
+ * <ul>
+ *   <li>Endpoints are public only when a module declares them through {@link PublicEndpoints}.
+ *   <li>How requests authenticate is contributed by modules through {@link SecurityCustomizer}.
+ *   <li>CSRF uses the double-submit cookie pattern for single-page apps: the browser receives an
+ *       {@code XSRF-TOKEN} cookie and must echo it in an {@code X-XSRF-TOKEN} header on every
+ *       state-changing request. Needed because sessions travel in cookies.
+ * </ul>
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
@@ -21,9 +28,10 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, List<PublicEndpoints> publicEndpoints,
-            ProblemDetailsSecurityHandler problemHandler) throws Exception {
-        return http
-                .csrf(AbstractHttpConfigurer::disable)
+            List<SecurityCustomizer> customizers, ProblemDetailsSecurityHandler problemHandler) throws Exception {
+        http
+                .csrf(csrf -> csrf.spa())
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -38,7 +46,10 @@ class SecurityConfig {
                 })
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(problemHandler)
-                        .accessDeniedHandler(problemHandler))
-                .build();
+                        .accessDeniedHandler(problemHandler));
+        for (SecurityCustomizer customizer : customizers) {
+            customizer.customize(http, problemHandler);
+        }
+        return http.build();
     }
 }

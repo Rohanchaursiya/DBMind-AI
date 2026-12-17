@@ -18,11 +18,7 @@ class IdentityEmails {
     }
 
     EmailMessage verification(User user, String rawToken) {
-        URI link = UriComponentsBuilder.fromUri(properties.webBaseUrl())
-                .path("/verify-email")
-                .queryParam("token", rawToken)
-                .build()
-                .toUri();
+        URI link = linkWithToken("/verify-email", rawToken);
         return new EmailMessage(user.email().value(), "Confirm your email for DBMind AI", """
                 Hi %s,
 
@@ -32,6 +28,20 @@ class IdentityEmails {
 
                 This link expires in %s. If you did not sign up, you can ignore this email.
                 """.formatted(user.displayName(), link, humanize(properties.verificationTokenTtl())));
+    }
+
+    EmailMessage passwordReset(User user, String rawToken) {
+        URI link = linkWithToken("/reset-password", rawToken);
+        return new EmailMessage(user.email().value(), "Reset your DBMind AI password", """
+                Hi %s,
+
+                We received a request to reset the password for your DBMind AI account. Choose a new one here:
+
+                %s
+
+                This link expires in %s and can be used once. If you did not ask for this, you can ignore
+                this email: your password has not changed.
+                """.formatted(user.displayName(), link, humanize(properties.passwordResetTokenTtl())));
     }
 
     EmailMessage accountExists(User user) {
@@ -44,6 +54,14 @@ class IdentityEmails {
 
                 If this was not you, you can ignore this email. Your account has not changed.
                 """.formatted(user.displayName(), signIn));
+    }
+
+    private URI linkWithToken(String path, String rawToken) {
+        return UriComponentsBuilder.fromUri(properties.webBaseUrl())
+                .path(path)
+                .queryParam("token", rawToken)
+                .build()
+                .toUri();
     }
 
     private static String humanize(Duration duration) {

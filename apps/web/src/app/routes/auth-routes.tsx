@@ -3,21 +3,69 @@ import { createRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   CheckEmailPage,
   checkEmailSearchSchema,
+  ForgotPasswordPage,
+  LoginPage,
+  loginSearchSchema,
   RegisterPage,
+  ResetPasswordPage,
+  resetPasswordSearchSchema,
   VerifyEmailPage,
   verifyEmailSearchSchema,
 } from "@/features/auth";
+import { safeRedirect } from "@/shared/lib/safe-redirect";
+import { redirectIfSignedIn } from "./guards";
 import { authLayoutRoute } from "./root";
 
 // The router owns URLs and navigation; feature pages receive what they need as props.
 
+export const loginRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/login",
+  validateSearch: loginSearchSchema,
+  beforeLoad: (args) => redirectIfSignedIn(args),
+  component: function LoginRoute() {
+    const navigate = useNavigate();
+    const { redirect } = loginRoute.useSearch();
+    return (
+      <LoginPage
+        onSignedIn={() => void navigate({ href: safeRedirect(redirect), replace: true })}
+        onEmailNotVerified={(email) => void navigate({ to: "/check-email", search: { email } })}
+        forgotPasswordAction={
+          <Link to="/forgot-password" className="font-medium text-primary hover:underline">
+            Forgot password?
+          </Link>
+        }
+        footer={
+          <>
+            New to DBMind?{" "}
+            <Link to="/register" className="font-medium text-primary hover:underline">
+              Create an account
+            </Link>
+          </>
+        }
+      />
+    );
+  },
+});
+
 export const registerRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/register",
+  beforeLoad: (args) => redirectIfSignedIn(args),
   component: function RegisterRoute() {
     const navigate = useNavigate();
     return (
-      <RegisterPage onRegistered={(email) => void navigate({ to: "/check-email", search: { email } })} />
+      <RegisterPage
+        onRegistered={(email) => void navigate({ to: "/check-email", search: { email } })}
+        footer={
+          <>
+            Already have an account?{" "}
+            <Link to="/login" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+          </>
+        }
+      />
     );
   },
 });
@@ -43,7 +91,7 @@ export const verifyEmailRoute = createRoute({
         token={token}
         continueAction={
           <Button asChild className="w-full">
-            <Link to="/">Continue to DBMind</Link>
+            <Link to="/login">Sign in</Link>
           </Button>
         }
       />
@@ -51,4 +99,51 @@ export const verifyEmailRoute = createRoute({
   },
 });
 
-export const authRoutes = [registerRoute, checkEmailRoute, verifyEmailRoute];
+export const forgotPasswordRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/forgot-password",
+  component: function ForgotPasswordRoute() {
+    return (
+      <ForgotPasswordPage
+        footer={
+          <Link to="/login" className="font-medium text-primary hover:underline">
+            Back to sign in
+          </Link>
+        }
+      />
+    );
+  },
+});
+
+export const resetPasswordRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/reset-password",
+  validateSearch: resetPasswordSearchSchema,
+  component: function ResetPasswordRoute() {
+    const { token } = resetPasswordRoute.useSearch();
+    return (
+      <ResetPasswordPage
+        token={token}
+        signInAction={
+          <Button asChild className="w-full">
+            <Link to="/login">Sign in</Link>
+          </Button>
+        }
+        requestNewLinkAction={
+          <Button asChild variant="outline" className="w-full">
+            <Link to="/forgot-password">Send a new link</Link>
+          </Button>
+        }
+      />
+    );
+  },
+});
+
+export const authRoutes = [
+  loginRoute,
+  registerRoute,
+  checkEmailRoute,
+  verifyEmailRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
+];

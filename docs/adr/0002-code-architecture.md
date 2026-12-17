@@ -48,6 +48,11 @@ ai.dbmind.api.<module>/
   `AuditTrail`) are ports in `shared`; adapters live in `shared.infrastructure`.
 - **Persistence model is separate from the domain model.** JPA entities live in a module's
   `infrastructure` package and map to plain domain classes, so domain code has no JPA annotations.
+- **Sessions.** A 15-minute HS256 JWT in an HttpOnly `dbmind_access` cookie (path `/api`), and an
+  opaque rotating refresh token in an HttpOnly, SameSite=Strict `dbmind_refresh` cookie scoped to
+  `/api/v1/auth`. Reusing a rotated refresh token revokes its whole family. CSRF uses the
+  double-submit cookie (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). Code reads the signed-in user
+  through `CurrentUser`, never through Spring Security directly.
 - **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`; another tenant's
   resource returns 404, never 403.
 
@@ -68,6 +73,11 @@ apps/web/src/shared/      api client, error handling, test utilities
   router. No global store until there is a real need.
 - **Errors.** Every failed call is an `ApiError` with the server's `code`. Queries render
   `ErrorState`; mutations toast unless `meta.handlesError` is set; 4xx responses are not retried.
+- **Sessions.** The API client adds the CSRF header and, on a 401, refreshes the session once
+  (shared by concurrent requests) and replays the request. If that fails, the query client sends
+  the user to sign-in, unless the query is marked `meta.allowAnonymous`. Route guards
+  (`requireSignedIn`, `redirectIfSignedIn`) protect pages; post-login redirects go through
+  `safeRedirect`.
 - **Styling** with design tokens only (`bg-surface`, `text-muted-foreground`), `cva` for variants,
   `cn()` to merge classes. Props are `type` aliases.
 - **Tests.** Vitest + Testing Library with MSW (unhandled requests fail the test), Storybook story
