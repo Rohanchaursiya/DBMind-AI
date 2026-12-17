@@ -2,5 +2,5 @@
 export { CreateWorkspacePage } from "./pages/CreateWorkspacePage";
 export { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
 export { CurrentWorkspaceSwitcher } from "./components/CurrentWorkspaceSwitcher";
-export { fetchWorkspace, fetchWorkspaces, type Workspace } from "./api/workspaces";
+export { fetchWorkspace, fetchWorkspaces, useCanManageWorkspace, type Workspace } from "./api/workspaces";
 export { preferredWorkspace, rememberWorkspace } from "./model/last-workspace";

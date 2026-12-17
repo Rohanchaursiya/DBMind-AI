@@ -60,6 +60,9 @@ services:
       REDIS_HOST: redis
       WEB_BASE_URL: http://localhost:5173
       AUTH_COOKIE_SECURE: "false"
+      CREDENTIALS_KEYSET_PATH: /var/lib/dbmind/credentials-keyset.json
+      CREDENTIALS_CREATE_IF_MISSING: "true"
+    volumes: [api-secrets:/var/lib/dbmind]
     ports: ["8080:8080"]
     depends_on:
       app-db: { condition: service_healthy }
@@ -79,3 +82,4 @@ services:
 
 volumes:
   app-db:
+  api-secrets:

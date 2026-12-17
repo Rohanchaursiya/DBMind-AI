@@ -1,0 +1,99 @@
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  ErrorState,
+  PageHeader,
+  Skeleton,
+  toast,
+} from "@dbmind/ui";
+import { errorMessage } from "@/shared/api/error-messages";
+import { useConnection, useDeleteConnection, useUpdateConnection } from "../api/connections";
+import { ConnectionStatusBadge } from "../components/ConnectionBadges";
+import { ConnectionForm } from "../components/ConnectionForm";
+import { editDefaults } from "../model/connection-form";
+import { DATABASE_LABELS } from "../model/labels";
+
+type EditConnectionPageProps = {
+  workspaceId: string;
+  connectionId: string;
+  canManage: boolean;
+  onDone: () => void;
+};
+
+export function EditConnectionPage({
+  workspaceId,
+  connectionId,
+  canManage,
+  onDone,
+}: EditConnectionPageProps) {
+  const connection = useConnection(workspaceId, connectionId);
+  const update = useUpdateConnection(workspaceId, connectionId);
+  const remove = useDeleteConnection(workspaceId, connectionId);
+
+  if (connection.isPending) {
+    return <Skeleton className="mx-auto h-96 max-w-3xl" />;
+  }
+  if (connection.isError) {
+    return (
+      <ErrorState description={errorMessage(connection.error)} onRetry={() => void connection.refetch()} />
+    );
+  }
+  const current = connection.data;
+
+  return (
+    <div className="mx-auto grid max-w-3xl gap-6">
+      <PageHeader
+        title={current.name}
+        description={`${DATABASE_LABELS[current.type]} · ${current.endpoint.hosts ?? ""}`}
+        actions={<ConnectionStatusBadge status={current.status} />}
+      />
+      {canManage ? (
+        <>
+          <Card>
+            <CardContent>
+              <ConnectionForm
+                key={current.updatedAt}
+                mode="edit"
+                defaultValues={editDefaults(current)}
+                submitLabel="Save changes"
+                onCancel={onDone}
+                onSubmit={async (input) => {
+                  await update.mutateAsync(input);
+                  toast.success("Connection saved.");
+                }}
+              />
+            </CardContent>
+          </Card>
+          <Card className="border-destructive/40">
+            <CardHeader>
+              <CardTitle>Delete connection</CardTitle>
+              <CardDescription>
+                Removes the connection, its stored credentials and everything collected from it.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ConfirmDialog
+                trigger={<Button variant="destructive">Delete connection</Button>}
+                title={`Delete ${current.name}?`}
+                description="The database itself is not touched; only DBMind's connection to it is removed."
+                confirmLabel="Delete connection"
+                destructive
+                onConfirm={async () => {
+                  await remove.mutateAsync();
+                  onDone();
+                }}
+              />
+            </CardContent>
+          </Card>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">Only owners and admins can change connections.</p>
+      )}
+    </div>
+  );
+}

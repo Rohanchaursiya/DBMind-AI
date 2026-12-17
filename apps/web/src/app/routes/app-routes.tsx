@@ -1,5 +1,8 @@
-import { createRoute, useNavigate } from "@tanstack/react-router";
-import { WorkspaceSettingsPage } from "@/features/workspaces";
+import { Button } from "@dbmind/ui";
+import { createRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { ConnectionsPage, EditConnectionPage, NewConnectionPage } from "@/features/connections";
+import { useCanManageWorkspace, WorkspaceSettingsPage } from "@/features/workspaces";
 import { type ModuleRoutePath, navigationItem } from "../navigation";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
 import { workspaceLayoutRoute } from "./root";
@@ -24,6 +27,78 @@ export const settingsRoute = createRoute({
   },
 });
 
+export const connectionsRoute = createRoute({
+  getParentRoute: () => workspaceLayoutRoute,
+  path: "connections",
+  component: function ConnectionsRoute() {
+    const { workspaceId } = connectionsRoute.useParams();
+    const canManage = useCanManageWorkspace(workspaceId);
+    return (
+      <ConnectionsPage
+        workspaceId={workspaceId}
+        addAction={
+          canManage && (
+            <Button asChild>
+              <Link to="/w/$workspaceId/connections/new" params={{ workspaceId }}>
+                <Plus aria-hidden /> Add connection
+              </Link>
+            </Button>
+          )
+        }
+        renderName={(connection) => (
+          <Link
+            to="/w/$workspaceId/connections/$connectionId"
+            params={{ workspaceId, connectionId: connection.id }}
+            className="hover:underline"
+          >
+            {connection.name}
+          </Link>
+        )}
+      />
+    );
+  },
+});
+
+export const newConnectionRoute = createRoute({
+  getParentRoute: () => workspaceLayoutRoute,
+  path: "connections/new",
+  component: function NewConnectionRoute() {
+    const { workspaceId } = newConnectionRoute.useParams();
+    const navigate = useNavigate();
+    const toList = () => void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId } });
+    return (
+      <NewConnectionPage
+        workspaceId={workspaceId}
+        onCancel={toList}
+        onCreated={(connectionId) =>
+          void navigate({
+            to: "/w/$workspaceId/connections",
+            params: { workspaceId },
+            search: { db: connectionId },
+          })
+        }
+      />
+    );
+  },
+});
+
+export const editConnectionRoute = createRoute({
+  getParentRoute: () => workspaceLayoutRoute,
+  path: "connections/$connectionId",
+  component: function EditConnectionRoute() {
+    const { workspaceId, connectionId } = editConnectionRoute.useParams();
+    const navigate = useNavigate();
+    return (
+      <EditConnectionPage
+        workspaceId={workspaceId}
+        connectionId={connectionId}
+        canManage={useCanManageWorkspace(workspaceId)}
+        onDone={() => void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId } })}
+      />
+    );
+  },
+});
+
 export const appRoutes = [
   placeholderRoute("/", "/w/$workspaceId"),
   placeholderRoute("schema", "/w/$workspaceId/schema"),
@@ -33,7 +108,9 @@ export const appRoutes = [
   placeholderRoute("performance", "/w/$workspaceId/performance"),
   placeholderRoute("health", "/w/$workspaceId/health"),
   placeholderRoute("docs", "/w/$workspaceId/docs"),
-  placeholderRoute("connections", "/w/$workspaceId/connections"),
+  connectionsRoute,
+  newConnectionRoute,
+  editConnectionRoute,
   placeholderRoute("alerts", "/w/$workspaceId/alerts"),
   placeholderRoute("team", "/w/$workspaceId/team"),
   settingsRoute,

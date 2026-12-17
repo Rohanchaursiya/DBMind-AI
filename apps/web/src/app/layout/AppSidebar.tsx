@@ -38,7 +38,12 @@ function NavigationSection({ title, items, workspaceId }: NavigationSectionProps
     <SidebarSection title={title}>
       {items.map(({ to, label, icon: Icon }) => (
         <SidebarItem key={to} asChild>
-          <Link to={to} params={{ workspaceId }} activeOptions={{ exact: true, includeSearch: false }}>
+          <Link
+            to={to}
+            params={{ workspaceId }}
+            search={true}
+            activeOptions={{ exact: true, includeSearch: false }}
+          >
             <Icon aria-hidden />
             {label}
           </Link>

@@ -17,6 +17,18 @@ export const fixtures = {
   } satisfies Schemas["Workspace"],
 };
 
+export const connectionFixture = {
+  id: "0190c2b6-0000-7000-8000-0000000000c1",
+  name: "Production DB",
+  type: "POSTGRESQL",
+  environment: "PRODUCTION",
+  status: "PENDING",
+  tags: ["core"],
+  endpoint: { hosts: "db.internal:5432", databaseName: "shop", username: "reader", tls: true },
+  createdAt: "2026-12-17T10:00:00Z",
+  updatedAt: "2026-12-17T10:00:00Z",
+} satisfies Schemas["Connection"];
+
 /** Path of a page inside the fixture workspace, e.g. `inWorkspace("/schema")`. */
 export const inWorkspace = (path = "") => `/w/${fixtures.workspace.id}${path}`;
 
@@ -45,6 +57,7 @@ export const signedIn = [
       ? HttpResponse.json(fixtures.workspace)
       : problem(404, "workspace.not_found", "This workspace does not exist or you do not have access to it."),
   ),
+  http.get("*/api/v1/workspaces/:workspaceId/connections", () => HttpResponse.json({ items: [] })),
 ];
 
 export function problem(

@@ -89,3 +89,9 @@ export function useDeleteWorkspace(workspaceId: string) {
     },
   });
 }
+
+/** Whether the signed-in user may change the workspace's settings and connections (admin or owner). */
+export function useCanManageWorkspace(workspaceId: string): boolean {
+  const role = useWorkspace(workspaceId).data?.role;
+  return role === "OWNER" || role === "ADMIN";
+}
