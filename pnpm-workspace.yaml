@@ -74,6 +74,7 @@ minimumReleaseAgeExclude:
   - eslint-plugin-storybook@11.0.7
   - radix-ui@1.9.0
   - storybook@11.0.7
+  - "@hookform/resolvers@7.0.22"
 
 # Dependency install scripts are blocked unless listed here.
 allowBuilds:

@@ -12,10 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-class JdbcAuditTrailIT {
+class JpaAuditTrailIT {
 
     @Autowired
     AuditTrail auditTrail;
@@ -23,14 +24,17 @@ class JdbcAuditTrailIT {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    TransactionTemplate transaction;
+
     @Test
     void recordsEventWithJsonMetadata() {
         String targetId = UUID.randomUUID().toString();
 
-        auditTrail.record(AuditEvent.action("connection.created")
+        transaction.executeWithoutResult(status -> auditTrail.record(AuditEvent.action("connection.created")
                 .target("connection", targetId)
                 .metadata(Map.of("type", "POSTGRESQL"))
-                .build());
+                .build()));
 
         var row = jdbc.sql("SELECT action, metadata->>'type' AS type FROM audit_log WHERE target_id = ?")
                 .param(targetId)

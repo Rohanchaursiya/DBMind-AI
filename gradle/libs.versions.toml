@@ -4,12 +4,14 @@ spring-modulith = "2.2.0"
 openapi-generator = "7.28.0"
 tink = "1.24.0"
 jsqlparser = "5.4"
+bouncycastle = "1.87"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
 tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
 jsqlparser = { module = "com.github.jsqlparser:jsqlparser", version.ref = "jsqlparser" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

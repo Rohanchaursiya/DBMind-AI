@@ -1,6 +1,9 @@
 spring:
   application:
     name: dbmind-api
+  autoconfigure:
+    # No in-memory default user: accounts come from the identity module.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -17,6 +20,24 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false # Flyway owns the schema (V2__event_publication.sql)
+      completion-mode: delete
+      republish-outstanding-events-on-restart: true
+
+dbmind:
+  mail:
+    from: "DBMind AI <no-reply@dbmind.local>"
+  identity:
+    web-base-url: ${WEB_BASE_URL:http://localhost:5173}
+    verification-token-ttl: 24h
+    resend-cooldown: 60s
 
 server:
   port: 8080
@@ -31,3 +52,6 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false # a mail outage must not mark the API unhealthy
