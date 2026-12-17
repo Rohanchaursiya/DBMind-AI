@@ -18,6 +18,8 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-mongodb")
+    testImplementation("org.mongodb:mongodb-driver-sync") // to seed test data
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     // Tests create the app database with the API's own migrations.
     testImplementation("org.flywaydb:flyway-core")

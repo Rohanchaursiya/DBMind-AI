@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.dbmind.core.crypto.CredentialCipher;
 import ai.dbmind.core.crypto.SecretCodec;
+import com.mongodb.client.MongoClients;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +12,8 @@ import java.sql.DriverManager;
 import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +29,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -39,6 +43,9 @@ class DiscoveryWorkerIT {
 
     @Container
     static final PostgreSQLContainer CUSTOMER_DB = new PostgreSQLContainer("postgres:17-alpine");
+
+    @Container
+    static final MongoDBContainer CUSTOMER_MONGO = new MongoDBContainer("mongo:8");
 
     static Path keyset;
 
@@ -69,6 +76,12 @@ class DiscoveryWorkerIT {
                     CREATE VIEW recent_orders AS SELECT * FROM orders;
                     CREATE ROLE reader LOGIN PASSWORD 'reader-pw';
                     """);
+        }
+        try (var client = MongoClients.create(CUSTOMER_MONGO.getConnectionString())) {
+            var shop = client.getDatabase("shop");
+            var userId = new ObjectId();
+            shop.getCollection("users").insertOne(new Document("_id", userId).append("email", "a@b.co"));
+            shop.getCollection("orders").insertOne(new Document("userId", userId).append("total", 3));
         }
     }
 
@@ -173,6 +186,28 @@ class DiscoveryWorkerIT {
     }
 
     @Test
+    void mongoCollectionsAndInferredReferencesAreStored() {
+        UUID connection = mongoConnection(CUSTOMER_MONGO.getConnectionString().replace("localhost", CUSTOMER_MONGO.getHost()));
+        UUID run = queueRun(connection);
+
+        worker.pollOnce();
+
+        Map<String, Object> result = run(run);
+        assertThat(result).containsEntry("status", "SUCCEEDED").containsEntry("entity_count", 2);
+        assertThat(jdbc.sql("""
+                SELECT f.name || '.' || array_to_string(r.from_fields, ',') || '->' || t.name || ':' || r.origin
+                       || ':' || r.confidence
+                FROM schema_relationships r
+                JOIN schema_entities f ON f.id = r.from_entity_id JOIN schema_entities t ON t.id = r.to_entity_id
+                WHERE r.snapshot_id = ?""").param(result.get("snapshot_id")).query(String.class).list())
+                .containsExactly("orders.userId->users:INFERRED:1");
+        assertThat(jdbc.sql("""
+                SELECT f.frequency FROM schema_fields f JOIN schema_entities e ON e.id = f.entity_id
+                WHERE e.snapshot_id = ? AND e.name = 'users' AND f.name = 'email'""")
+                .param(result.get("snapshot_id")).query(Double.class).single()).isEqualTo(1.0);
+    }
+
+    @Test
     void nothingQueuedMeansNothingToDo() {
         while (worker.pollOnce()) {
             // drain runs left by other tests
@@ -190,6 +225,27 @@ class DiscoveryWorkerIT {
                         CUSTOMER_DB.getDatabaseName(), seal(id, password))
                 .update();
         return id;
+    }
+
+    private UUID mongoConnection(String connectionString) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO db_connections (id, workspace_id, name, db_type, environment, host, database_name,
+                                            tls_enabled, credentials_encrypted)
+                VALUES (?, ?, ?, 'MONGODB', 'TEST', 'mongo', 'shop', false, ?)""")
+                .params(id, workspaceId, "Mongo " + id, sealConnectionString(id, connectionString))
+                .update();
+        return id;
+    }
+
+    private static byte[] sealConnectionString(UUID connectionId, String uri) {
+        try {
+            var plaintext = SecretCodec.encode(new SecretCodec.Secret(SecretCodec.Kind.CONNECTION_STRING, uri));
+            return CredentialCipher.fromKeysetFile(keyset)
+                    .encrypt(plaintext.getBytes(StandardCharsets.UTF_8), connectionId.toString());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private UUID queueRun(UUID connection) {

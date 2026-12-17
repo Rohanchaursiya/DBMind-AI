@@ -29,6 +29,27 @@ class SchemaModelTest {
         assertThat(withColumn.fingerprint()).isNotEqualTo(before.fingerprint());
     }
 
+    @Test
+    void samplingNoiseInRareDocumentFieldsIsNotAChange() {
+        var common = new SchemaField("email", "string", false, null, false, null, List.of("string"), 1.0);
+        var rare = new SchemaField("legacyFlag", "bool", true, null, false, null, List.of("bool"), 0.002);
+        var commonWithRareType = new SchemaField("email", "string", false, null, false, null,
+                List.of("string", "null"), 0.999);
+        var users = new EntityRef("shop", "users");
+
+        var first = new SchemaModel(List.of(collection(users, common, rare)), List.of(), false);
+        var second = new SchemaModel(List.of(collection(users, commonWithRareType)), List.of(), false);
+        var newCommonField = new SchemaModel(List.of(collection(users, common,
+                new SchemaField("plan", "string", true, null, false, null, List.of("string"), 0.4))), List.of(), false);
+
+        assertThat(second.fingerprint()).isEqualTo(first.fingerprint());
+        assertThat(newCommonField.fingerprint()).isNotEqualTo(first.fingerprint());
+    }
+
+    private static SchemaEntity collection(EntityRef ref, SchemaField... fields) {
+        return new SchemaEntity(ref, EntityKind.COLLECTION, null, null, null, List.of(fields), List.of());
+    }
+
     private static SchemaEntity entity(EntityRef ref, long rows) {
         return new SchemaEntity(ref, EntityKind.TABLE, rows, rows * 100, null,
                 List.of(SchemaField.column("id", "bigint", false, null, true, null)),
