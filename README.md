@@ -17,6 +17,7 @@ libs/
   adapter-mongodb/  MongoDB adapter
   core/             Shared domain code, credential encryption
 packages/
+  ui/               Design system: primitives, patterns, tokens (Storybook)
   api-client/       TypeScript client generated from contracts/openapi
   config/           Shared tsconfig
 contracts/openapi/  API contract (source of truth)
@@ -25,6 +26,8 @@ docs/adr/           Architecture decision records
 ```
 
 Stack and the reasons for it: [docs/adr/0001-tech-stack.md](docs/adr/0001-tech-stack.md).
+How code is structured (backend modules, frontend layers, error handling):
+[docs/adr/0002-code-architecture.md](docs/adr/0002-code-architecture.md).
 
 ## Prerequisites
 
@@ -39,12 +42,14 @@ Stack and the reasons for it: [docs/adr/0001-tech-stack.md](docs/adr/0001-tech-s
 cp .env.example .env
 make setup       # install dependencies
 make infra-up    # app Postgres, Redis, sample databases
-make dev-api     # http://localhost:8080  (OpenAPI at /api/openapi)
+make dev-api     # http://localhost:8080  (contract at /api/openapi.yaml)
 make dev-web     # http://localhost:5173
 make dev-ai      # http://localhost:8000
 ```
 
-Run `make` to list every target.
+Run `make` to list every target. Other useful ones: `make storybook` (design system at
+http://localhost:6006), `make lint`, `make test-e2e`. Emails sent in development appear in
+Mailpit at http://localhost:8025.
 
 ### Sample databases
 
@@ -56,13 +61,16 @@ Run `make` to list every target.
 | PostgreSQL 17 (with `pg_stat_statements`) | `localhost:5433` | `shop` |
 | MongoDB 8 | `localhost:27018` | `shop` |
 
-## Tests
+## Tests and checks
 
 ```bash
-make test
+make lint        # ESLint (including layer boundaries) + Prettier
+make test        # unit and integration tests for all apps
+make test-e2e    # Playwright smoke tests
 ```
 
-Java integration tests use Testcontainers, so Docker must be running.
+Java integration tests use Testcontainers, so Docker must be running. A pre-commit hook lints and
+formats staged files.
 
 ## Changing the API
 

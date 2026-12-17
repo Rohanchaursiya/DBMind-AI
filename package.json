@@ -1,6 +1,7 @@
 {
   "name": "dbmind-ai",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22"
@@ -8,12 +9,39 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "gen:api": "pnpm --filter @dbmind/api-client gen"
+    "test:e2e": "turbo run test:e2e",
+    "storybook": "pnpm --filter @dbmind/ui storybook",
+    "build-storybook": "turbo run build-storybook",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen:api": "pnpm --filter @dbmind/api-client gen",
+    "prepare": "husky"
   },
   "devDependencies": {
-    "turbo": "^2.11.17"
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-storybook": "^11.0.7",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "turbo": "^2.11.17",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.76.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{js,json,md,yml,yaml,css}": "prettier --write"
   }
 }

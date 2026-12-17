@@ -1,0 +1,2 @@
+# Lint and format staged files. Uses npx so it works without pnpm on PATH.
+npx --no-install lint-staged

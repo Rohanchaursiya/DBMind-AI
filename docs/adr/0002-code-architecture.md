@@ -1,0 +1,77 @@
+# ADR 0002: Code architecture conventions
+
+- Status: Accepted
+- Date: 2026-12-17
+
+## Context
+
+Features are built one API per branch as vertical slices (contract, backend, UI, tests). Without
+shared conventions, each slice would invent its own structure and the codebase would become
+tightly coupled. These rules apply to every branch and are enforced by tooling where possible.
+
+## Decision
+
+### Backend (`apps/api`): modular monolith, hexagonal modules
+
+```
+ai.dbmind.api.<module>/
+  package-info.java   @ApplicationModule
+  web/                controllers implementing generated OpenAPI interfaces
+  application/        one use-case class per operation + ports (interfaces)
+  domain/             entities, value objects, domain events; no Spring, no persistence
+  infrastructure/     JPA/JDBC repositories, adapters implementing ports
+```
+
+- **Boundaries are tested.** Spring Modulith's `ModularityTests` fails the build when a module uses
+  another module's internals or modules form a cycle. Modules talk through published API packages
+  (`@NamedInterface`) or domain events.
+- **Contract first.** Change `contracts/openapi/openapi.yaml`, then implement the generated
+  `ai.dbmind.contract.api.*Api` interface. DTOs are generated records; map them to commands at the
+  web boundary. The contract is served at `/api/openapi.yaml`.
+- **Errors.** Throw a `DomainException` subclass (`NotFoundException`, `ConflictException`, ...)
+  with a stable `module.reason` code. `GlobalExceptionHandler` turns every failure, including
+  validation and Spring Security errors, into RFC 9457 problem details with that `code`.
+  Categories, not HTTP statuses, live in the domain.
+- **Injected time and ids.** Use the `Clock` bean and `IdGenerator` (UUIDv7), never
+  `Instant.now()` or `UUID.randomUUID()`, so logic is testable and ids sort by creation time.
+- **Pagination.** List endpoints use keyset pagination: `PageQuery` in, `CursorPage` out, with
+  the `limit`/`cursor` parameters and `PageInfo` schema from the contract.
+- **Audit.** Sensitive actions call `AuditTrail.record(...)` inside the same transaction.
+  Metadata never contains secrets.
+- **Security.** Deny by default; public endpoints are listed explicitly in `SecurityConfig`.
+- **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`; another tenant's
+  resource returns 404, never 403.
+
+### Frontend: three layers, component-based
+
+```
+packages/ui/              design system: primitives, patterns, layout, tokens (Storybook)
+apps/web/src/app/         composition root: providers, router, layout, route pages
+apps/web/src/features/X/  api/ (query hooks), components/, hooks/, model/, pages/, index.ts
+apps/web/src/shared/      api client, error handling, test utilities
+```
+
+- **Dependency direction** `app -> features -> shared`, and `ui` depends on nothing in the app.
+  A feature is imported only through its `index.ts`. Enforced by `eslint-plugin-boundaries`.
+- **Presentational vs container.** Components render props; data comes from hooks; containers
+  and pages wire the two. Async views handle loading, error, empty and data states.
+- **Server state** only in TanStack Query, with a query-key factory per feature. URL state in the
+  router. No global store until there is a real need.
+- **Errors.** Every failed call is an `ApiError` with the server's `code`. Queries render
+  `ErrorState`; mutations toast unless `meta.handlesError` is set; 4xx responses are not retried.
+- **Styling** with design tokens only (`bg-surface`, `text-muted-foreground`), `cva` for variants,
+  `cn()` to merge classes. Props are `type` aliases.
+- **Tests.** Vitest + Testing Library with MSW (unhandled requests fail the test), Storybook story
+  per design-system component, one Playwright smoke test per slice.
+
+### Tooling
+
+- TypeScript 5.9 everywhere via the pnpm catalog (see ADR 0001), ESLint 9 with
+  typescript-eslint `strictTypeChecked`, jsx-a11y, react-hooks and boundaries; Prettier with
+  Tailwind class sorting; Husky + lint-staged on commit.
+
+## Consequences
+
+- New modules and features follow a known shape, so reviews focus on behaviour, not structure.
+- Some boilerplate per slice (use-case class, mapper, query keys) in exchange for loose coupling.
+- ESLint 9 is used because eslint-plugin-jsx-a11y does not support ESLint 10 yet.
