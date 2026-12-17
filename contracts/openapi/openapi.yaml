@@ -22,6 +22,8 @@ tags:
     description: Workspaces the signed-in user belongs to
   - name: connections
     description: Read-only connections to customer databases, scoped to a workspace
+  - name: discovery
+    description: Reading a connected database's structure, in the background
 
 paths:
   /api/v1/meta:
@@ -447,6 +449,70 @@ paths:
       responses:
         "204":
           description: Deleted
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/discoveries:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [discovery]
+      operationId: listDiscoveryRuns
+      summary: Recent discovery runs of a connection, newest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryRunList"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [discovery]
+      operationId: startDiscovery
+      summary: Discover the database's structure now (member or above)
+      description: >
+        Queues a run and returns at once. A connection has at most one queued or running run; asking
+        again while one is active returns that run.
+      responses:
+        "202":
+          description: Queued (or already queued/running)
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryRun"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/discoveries/{runId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [discovery]
+      operationId: getDiscoveryRun
+      summary: One discovery run
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryRun"
         default:
           $ref: "#/components/responses/Problem"
 
@@ -884,6 +950,51 @@ components:
         checkedAt:
           type: string
           format: date-time
+
+    DiscoveryRun:
+      type: object
+      required: [id, connectionId, status, trigger, queuedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        connectionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [QUEUED, RUNNING, SUCCEEDED, FAILED]
+        trigger:
+          type: string
+          description: Why the run started.
+          enum: [MANUAL, CONNECTION_CREATED, CONNECTION_RECONFIGURED]
+        queuedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        entityCount:
+          type: integer
+          description: Tables, views and collections found (succeeded runs).
+        changed:
+          type: boolean
+          description: Whether the structure differed from the previous snapshot (succeeded runs).
+        error:
+          type: string
+          description: Why the run failed.
+
+    DiscoveryRunList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoveryRun"
 
     ConnectionList:
       type: object

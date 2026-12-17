@@ -1,4 +1,4 @@
-package ai.dbmind.api.connection.domain;
+package ai.dbmind.api.connection.api;
 
 import java.util.UUID;
 

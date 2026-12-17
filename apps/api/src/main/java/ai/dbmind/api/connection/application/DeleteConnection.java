@@ -1,6 +1,6 @@
 package ai.dbmind.api.connection.application;
 
-import ai.dbmind.api.connection.domain.ConnectionEvents.ConnectionDeleted;
+import ai.dbmind.api.connection.api.ConnectionEvents.ConnectionDeleted;
 import ai.dbmind.api.connection.domain.ConnectionNotFoundException;
 import ai.dbmind.api.connection.domain.DatabaseConnection;
 import ai.dbmind.api.shared.audit.AuditEvent;

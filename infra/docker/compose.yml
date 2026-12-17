@@ -73,7 +73,15 @@ services:
   collector:
     profiles: [apps]
     build: { context: ../.., dockerfile: apps/collector/Dockerfile }
+    environment:
+      APP_DB_URL: jdbc:postgresql://app-db:5432/dbmind
+      CREDENTIALS_KEYSET_PATH: /var/lib/dbmind/credentials-keyset.json
+      CONNECTIONS_ALLOW_PRIVATE_NETWORKS: "true"
+    # Reads the keyset the API created; never writes it.
+    volumes: [api-secrets:/var/lib/dbmind:ro]
     ports: ["8081:8081"]
+    depends_on:
+      app-db: { condition: service_healthy }
 
   ai:
     profiles: [apps]

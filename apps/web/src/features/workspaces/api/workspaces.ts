@@ -95,3 +95,9 @@ export function useCanManageWorkspace(workspaceId: string): boolean {
   const role = useWorkspace(workspaceId).data?.role;
   return role === "OWNER" || role === "ADMIN";
 }
+
+/** Whether the signed-in user may contribute (member or above): run tests and discoveries, not configure. */
+export function useCanContribute(workspaceId: string): boolean {
+  const role = useWorkspace(workspaceId).data?.role;
+  return role !== undefined && role !== "VIEWER";
+}

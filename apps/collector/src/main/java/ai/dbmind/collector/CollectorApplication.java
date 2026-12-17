@@ -2,14 +2,14 @@ package ai.dbmind.collector;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
- * Runs schema discovery and (from Phase 2) telemetry collection against customer databases.
- * Jobs are added as the discovery and telemetry features land.
+ * Works through background jobs against customer databases. Today: schema discovery. Telemetry
+ * collection arrives in Phase 2. Never serves user traffic; HTTP is only for health probes.
  */
 @SpringBootApplication
-@EnableScheduling
+@ConfigurationPropertiesScan
 public class CollectorApplication {
 
     public static void main(String[] args) {

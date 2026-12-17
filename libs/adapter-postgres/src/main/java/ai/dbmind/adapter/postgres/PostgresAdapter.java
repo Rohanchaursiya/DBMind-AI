@@ -5,6 +5,8 @@ import ai.dbmind.adapter.spi.ConnectionConfig;
 import ai.dbmind.adapter.spi.ConnectionTestResult;
 import ai.dbmind.adapter.spi.DatabaseAdapter;
 import ai.dbmind.adapter.spi.DatabaseType;
+import ai.dbmind.adapter.spi.DiscoveryException;
+import ai.dbmind.adapter.spi.schema.SchemaModel;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -19,6 +21,8 @@ public class PostgresAdapter implements DatabaseAdapter {
 
     static final int CONNECT_TIMEOUT_SECONDS = 10;
     static final String STATEMENT_TIMEOUT = "5s";
+    /** Catalog queries on databases with many objects take longer than a connection test. */
+    static final String DISCOVERY_STATEMENT_TIMEOUT = "60s";
 
     @Override
     public DatabaseType type() {
@@ -59,6 +63,15 @@ public class PostgresAdapter implements DatabaseAdapter {
         }
     }
 
+    @Override
+    public SchemaModel discoverSchema(ConnectionConfig config) {
+        try (Connection conn = open(config, DISCOVERY_STATEMENT_TIMEOUT)) {
+            return new PostgresSchemaReader(conn).read();
+        } catch (SQLException e) {
+            throw new DiscoveryException("[%s] %s".formatted(e.getSQLState(), e.getMessage()), e);
+        }
+    }
+
     private static List<String> writePrivilegeWarnings(Connection conn) throws SQLException {
         var warnings = new ArrayList<String>();
         if (queryBool(conn, "SELECT rolsuper FROM pg_roles WHERE rolname = current_user")) {
@@ -76,16 +89,20 @@ public class PostgresAdapter implements DatabaseAdapter {
 
     /** Every session DBMind opens is read-only and time-limited, whatever the account allows. */
     static Connection open(ConnectionConfig config) throws SQLException {
+        return open(config, STATEMENT_TIMEOUT);
+    }
+
+    static Connection open(ConnectionConfig config, String statementTimeout) throws SQLException {
         var props = new Properties();
         props.setProperty("user", config.username());
         if (config.password() != null) {
             props.setProperty("password", new String(config.password()));
         }
         props.setProperty("connectTimeout", String.valueOf(CONNECT_TIMEOUT_SECONDS));
-        props.setProperty("socketTimeout", "30");
+        props.setProperty("socketTimeout", "90");
         props.setProperty("ApplicationName", "DBMind AI");
         props.setProperty("readOnly", "true");
-        props.setProperty("options", "-c statement_timeout=" + STATEMENT_TIMEOUT
+        props.setProperty("options", "-c statement_timeout=" + statementTimeout
                 + " -c default_transaction_read_only=on");
         props.setProperty("sslmode", config.tls() ? "verify-full" : "prefer");
 

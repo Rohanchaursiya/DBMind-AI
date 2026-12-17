@@ -1,14 +1,11 @@
-package ai.dbmind.api.connection.infrastructure;
+package ai.dbmind.core.net;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ai.dbmind.api.connection.domain.ConnectionSecret;
-import ai.dbmind.api.connection.domain.Endpoint;
-import ai.dbmind.api.connection.domain.HostNotAllowedException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -16,8 +13,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class HostPolicyTest {
-
-    private static final ConnectionSecret PASSWORD = new ConnectionSecret.Password("pw");
 
     /** Resolves names from a fixed table; anything else is an IP literal. */
     private static final HostResolver FAKE_DNS = new HostResolver() {
@@ -40,53 +35,47 @@ class HostPolicyTest {
         }
     };
 
-    private final HostPolicy cloud = policy(false);
-    private final HostPolicy selfHosted = policy(true);
+    private final HostPolicy cloud = new HostPolicy(FAKE_DNS, false);
+    private final HostPolicy selfHosted = new HostPolicy(FAKE_DNS, true);
 
     @Test
     void publicHostsAreAllowed() {
-        assertThatCode(() -> cloud.check(postgres("db.example.com"), PASSWORD)).doesNotThrowAnyException();
+        assertThatCode(() -> cloud.check(List.of("db.example.com:5432"), false)).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"169.254.169.254", "rebind.example.com", "0.0.0.0", "224.0.0.1", "255.255.255.255",
             "fe80::1", "::"})
     void reservedAddressesAreAlwaysRefused(String host) {
-        assertThatThrownBy(() -> selfHosted.check(postgres(host), PASSWORD))
-                .isInstanceOf(HostNotAllowedException.class);
+        assertThatThrownBy(() -> selfHosted.check(List.of(host), false)).isInstanceOf(BlockedHostException.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"127.0.0.1", "localhost", "10.0.0.5", "172.16.4.4", "192.168.1.1", "100.64.0.1",
             "internal.example.com", "fd00::1", "::1"})
     void privateNetworksAreRefusedUnlessAllowed(String host) {
-        assertThatThrownBy(() -> cloud.check(postgres(host), PASSWORD)).isInstanceOf(HostNotAllowedException.class);
-        assertThatCode(() -> selfHosted.check(postgres(host), PASSWORD)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> cloud.check(List.of(host), false)).isInstanceOf(BlockedHostException.class);
+        assertThatCode(() -> selfHosted.check(List.of(host), false)).doesNotThrowAnyException();
     }
 
     @Test
-    void everyMongoHostIsChecked() {
-        var secret = new ConnectionSecret.ConnectionString("mongodb://u:p@db.example.com:27017,10.0.0.7:27018/x");
-
-        assertThatThrownBy(() -> cloud.check(new Endpoint.Mongo("ignored", "u", "x", false), secret))
-                .isInstanceOf(HostNotAllowedException.class)
+    void everyHostIsChecked() {
+        assertThatThrownBy(() -> cloud.check(List.of("db.example.com:27017", "10.0.0.7:27018"), false))
+                .isInstanceOf(BlockedHostException.class)
                 .hasMessageContaining("10.0.0.7");
     }
 
     @Test
     void srvTargetsAreCheckedNotJustTheSrvName() {
-        var secret = new ConnectionSecret.ConnectionString("mongodb+srv://u:p@cluster0.mongodb.net/x");
-
-        assertThatThrownBy(() -> cloud.check(new Endpoint.Mongo("cluster0.mongodb.net", "u", "x", true), secret))
-                .isInstanceOf(HostNotAllowedException.class)
-                .hasMessageContaining("shard-b.mongodb.net");
+        assertThatThrownBy(() -> cloud.check(List.of("cluster0.mongodb.net"), true))
+                .isInstanceOf(BlockedHostException.class)
+                .extracting("host").isEqualTo("shard-b.mongodb.net");
     }
 
-    private static Endpoint postgres(String host) {
-        return new Endpoint.Postgres(host, 5432, "shop", "reader", true);
-    }
-
-    private static HostPolicy policy(boolean allowPrivate) {
-        return new HostPolicy(FAKE_DNS, new ConnectionTestProperties(allowPrivate, Duration.ofSeconds(5), 2));
+    @Test
+    void portsAndIpv6BracketsAreStripped() {
+        assertThat(HostPolicy.withoutPort("db:5432")).isEqualTo("db");
+        assertThat(HostPolicy.withoutPort("[fd00::1]:5432")).isEqualTo("fd00::1");
+        assertThat(HostPolicy.withoutPort("fd00::1")).isEqualTo("fd00::1");
     }
 }

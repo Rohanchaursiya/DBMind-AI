@@ -1,0 +1,217 @@
+package ai.dbmind.collector.discovery;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ai.dbmind.core.crypto.CredentialCipher;
+import ai.dbmind.core.crypto.SecretCodec;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.util.Map;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/**
+ * The collector against real databases: the app database (created with the API's migrations) and a
+ * "customer" database to discover.
+ */
+@SpringBootTest(properties = {"dbmind.collector.scheduling-enabled=false", "dbmind.collector.allow-private-networks=true"})
+@Import(DiscoveryWorkerIT.AppDatabase.class)
+@Testcontainers
+class DiscoveryWorkerIT {
+
+    @Container
+    static final PostgreSQLContainer CUSTOMER_DB = new PostgreSQLContainer("postgres:17-alpine");
+
+    static Path keyset;
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class AppDatabase {
+
+        @Bean
+        @ServiceConnection
+        PostgreSQLContainer appDatabase() {
+            return new PostgreSQLContainer("pgvector/pgvector:pg17");
+        }
+    }
+
+    @DynamicPropertySource
+    static void keysetLocation(DynamicPropertyRegistry registry) throws Exception {
+        keyset = Files.createTempFile("collector-test-keyset", ".json");
+        Files.writeString(keyset, CredentialCipher.generateDevKeysetJson());
+        registry.add("dbmind.collector.credentials-keyset-path", keyset::toString);
+    }
+
+    @BeforeAll
+    static void createCustomerSchema() throws Exception {
+        try (var conn = DriverManager.getConnection(CUSTOMER_DB.getJdbcUrl(), CUSTOMER_DB.getUsername(),
+                CUSTOMER_DB.getPassword()); var st = conn.createStatement()) {
+            st.execute("""
+                    CREATE TABLE customers (id bigint PRIMARY KEY, email text NOT NULL UNIQUE);
+                    CREATE TABLE orders (id bigint PRIMARY KEY, customer_id bigint NOT NULL REFERENCES customers (id));
+                    CREATE VIEW recent_orders AS SELECT * FROM orders;
+                    CREATE ROLE reader LOGIN PASSWORD 'reader-pw';
+                    """);
+        }
+    }
+
+    @Autowired
+    DiscoveryWorker worker;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    DataSource dataSource;
+
+    private UUID workspaceId;
+
+    @BeforeEach
+    void appSchemaAndTenant() {
+        Flyway.configure().dataSource(dataSource)
+                .locations("filesystem:../api/src/main/resources/db/migration")
+                .load().migrate();
+        UUID userId = UUID.randomUUID();
+        UUID orgId = UUID.randomUUID();
+        workspaceId = UUID.randomUUID();
+        jdbc.sql("INSERT INTO users (id, email, display_name, password_hash, email_verified) VALUES (?, ?, 'Ann', 'x', true)")
+                .params(userId, userId + "@example.com").update();
+        jdbc.sql("INSERT INTO organizations (id, name, created_by) VALUES (?, 'Org', ?)").params(orgId, userId).update();
+        jdbc.sql("INSERT INTO workspaces (id, organization_id, name) VALUES (?, ?, ?)")
+                .params(workspaceId, orgId, "WS " + workspaceId).update();
+    }
+
+    @Test
+    void discoversTheDatabaseAndStoresASnapshot() {
+        UUID connection = postgresConnection(CUSTOMER_DB.getHost(), "reader-pw");
+        UUID run = queueRun(connection);
+
+        assertThat(worker.pollOnce()).isTrue();
+
+        Map<String, Object> result = run(run);
+        assertThat(result).containsEntry("status", "SUCCEEDED").containsEntry("entity_count", 3)
+                .containsEntry("changed", true);
+        UUID snapshot = (UUID) result.get("snapshot_id");
+        assertThat(jdbc.sql("SELECT name FROM schema_entities WHERE snapshot_id = ? ORDER BY name")
+                .param(snapshot).query(String.class).list()).containsExactly("customers", "orders", "recent_orders");
+        assertThat(jdbc.sql("""
+                SELECT f.name || ':' || t.name || ':' || r.origin FROM schema_relationships r
+                JOIN schema_entities f ON f.id = r.from_entity_id JOIN schema_entities t ON t.id = r.to_entity_id
+                WHERE r.snapshot_id = ?""").param(snapshot).query(String.class).list())
+                .containsExactly("orders:customers:CONFIRMED");
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM schema_fields sf JOIN schema_entities e ON e.id = sf.entity_id
+                WHERE e.snapshot_id = ? AND sf.primary_key""").param(snapshot).query(Long.class).single())
+                .isEqualTo(2);
+    }
+
+    @Test
+    void anUnchangedDatabaseReusesTheLatestSnapshot() {
+        UUID connection = postgresConnection(CUSTOMER_DB.getHost(), "reader-pw");
+        UUID first = queueRun(connection);
+        worker.pollOnce();
+        UUID second = queueRun(connection);
+
+        worker.pollOnce();
+
+        assertThat(run(second)).containsEntry("status", "SUCCEEDED").containsEntry("changed", false)
+                .containsEntry("snapshot_id", run(first).get("snapshot_id"));
+        assertThat(jdbc.sql("SELECT count(*) FROM schema_snapshots WHERE connection_id = ?").param(connection)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void aWrongPasswordFailsTheRunWithoutRevealingIt() {
+        UUID connection = postgresConnection(CUSTOMER_DB.getHost(), "not-the-password");
+        UUID run = queueRun(connection);
+
+        worker.pollOnce();
+
+        assertThat(run(run)).containsEntry("status", "FAILED");
+        assertThat((String) run(run).get("error")).contains("28P01").doesNotContain("not-the-password");
+    }
+
+    @Test
+    void blockedHostsAreNeverContacted() {
+        UUID connection = postgresConnection("169.254.169.254", "pw");
+        UUID run = queueRun(connection);
+
+        worker.pollOnce();
+
+        assertThat(run(run)).containsEntry("status", "FAILED");
+        assertThat((String) run(run).get("error")).contains("not allowed");
+    }
+
+    @Test
+    void runsLeftRunningByACrashedCollectorAreFailed() {
+        UUID connection = postgresConnection(CUSTOMER_DB.getHost(), "reader-pw");
+        UUID run = queueRun(connection);
+        jdbc.sql("UPDATE discovery_runs SET status = 'RUNNING', started_at = now() - interval '1 hour' WHERE id = ?")
+                .param(run).update();
+
+        worker.failStaleRuns();
+
+        assertThat(run(run)).containsEntry("status", "FAILED");
+        assertThat((String) run(run).get("error")).contains("interrupted");
+    }
+
+    @Test
+    void nothingQueuedMeansNothingToDo() {
+        while (worker.pollOnce()) {
+            // drain runs left by other tests
+        }
+        assertThat(worker.pollOnce()).isFalse();
+    }
+
+    private UUID postgresConnection(String host, String password) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO db_connections (id, workspace_id, name, db_type, environment, host, port, database_name,
+                                            username, tls_enabled, credentials_encrypted)
+                VALUES (?, ?, ?, 'POSTGRESQL', 'TEST', ?, ?, ?, 'reader', false, ?)""")
+                .params(id, workspaceId, "DB " + id, host, CUSTOMER_DB.getFirstMappedPort(),
+                        CUSTOMER_DB.getDatabaseName(), seal(id, password))
+                .update();
+        return id;
+    }
+
+    private UUID queueRun(UUID connection) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO discovery_runs (id, workspace_id, connection_id, status, trigger, queued_at)
+                VALUES (?, ?, ?, 'QUEUED', 'MANUAL', now())""").params(id, workspaceId, connection).update();
+        return id;
+    }
+
+    private Map<String, Object> run(UUID id) {
+        return jdbc.sql("SELECT status, entity_count, changed, snapshot_id, error FROM discovery_runs WHERE id = ?")
+                .param(id).query().singleRow();
+    }
+
+    private static byte[] seal(UUID connectionId, String password) {
+        try {
+            var plaintext = SecretCodec.encode(new SecretCodec.Secret(SecretCodec.Kind.PASSWORD, password));
+            return CredentialCipher.fromKeysetFile(keyset)
+                    .encrypt(plaintext.getBytes(StandardCharsets.UTF_8), connectionId.toString());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

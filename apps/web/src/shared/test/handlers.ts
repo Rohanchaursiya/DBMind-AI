@@ -59,6 +59,9 @@ export const signedIn = [
       : problem(404, "workspace.not_found", "This workspace does not exist or you do not have access to it."),
   ),
   http.get("*/api/v1/workspaces/:workspaceId/connections", () => HttpResponse.json({ items: [] })),
+  http.get("*/api/v1/workspaces/:workspaceId/connections/:connectionId/discoveries", () =>
+    HttpResponse.json({ items: [] }),
+  ),
 ];
 
 export function problem(

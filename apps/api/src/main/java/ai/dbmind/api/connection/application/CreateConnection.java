@@ -1,6 +1,6 @@
 package ai.dbmind.api.connection.application;
 
-import ai.dbmind.api.connection.domain.ConnectionEvents.ConnectionCreated;
+import ai.dbmind.api.connection.api.ConnectionEvents.ConnectionCreated;
 import ai.dbmind.api.connection.domain.ConnectionName;
 import ai.dbmind.api.connection.domain.ConnectionNameTakenException;
 import ai.dbmind.api.connection.domain.ConnectionSecret;
