@@ -2,12 +2,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, type RouterHistory } from "@tanstack/react-router";
 import { appRoutes } from "./routes/app-routes";
 import { authRoutes } from "./routes/auth-routes";
-import { appLayoutRoute, authLayoutRoute, rootRoute } from "./routes/root";
+import { authLayoutRoute, indexRoute, rootRoute, workspaceLayoutRoute } from "./routes/root";
 
 export type { RouterContext } from "./routes/root";
 
 const routeTree = rootRoute.addChildren([
-  appLayoutRoute.addChildren(appRoutes),
+  indexRoute,
+  workspaceLayoutRoute.addChildren(appRoutes),
   authLayoutRoute.addChildren(authRoutes),
 ]);
 

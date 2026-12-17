@@ -12,8 +12,9 @@ import {
   VerifyEmailPage,
   verifyEmailSearchSchema,
 } from "@/features/auth";
+import { CreateWorkspacePage } from "@/features/workspaces";
 import { safeRedirect } from "@/shared/lib/safe-redirect";
-import { redirectIfSignedIn } from "./guards";
+import { redirectIfSignedIn, requireSignedIn } from "./guards";
 import { authLayoutRoute } from "./root";
 
 // The router owns URLs and navigation; feature pages receive what they need as props.
@@ -139,7 +140,22 @@ export const resetPasswordRoute = createRoute({
   },
 });
 
+export const createWorkspaceRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/workspaces/new",
+  beforeLoad: (args) => requireSignedIn(args),
+  component: function CreateWorkspaceRoute() {
+    const navigate = useNavigate();
+    return (
+      <CreateWorkspacePage
+        onCreated={(workspaceId) => void navigate({ to: "/w/$workspaceId", params: { workspaceId } })}
+      />
+    );
+  },
+});
+
 export const authRoutes = [
+  createWorkspaceRoute,
   loginRoute,
   registerRoute,
   checkEmailRoute,

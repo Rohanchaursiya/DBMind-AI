@@ -7,7 +7,9 @@ test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
 const PASSWORD = "correct horse battery";
 
-test("a new user signs up, confirms, signs in and out, and resets their password", async ({ page }) => {
+test("a new user signs up, confirms, creates a workspace, signs out and resets their password", async ({
+  page,
+}) => {
   const email = `e2e-${String(Date.now())}@example.com`;
 
   // Sign up
@@ -31,12 +33,17 @@ test("a new user signs up, confirms, signs in and out, and resets their password
   await page.getByRole("button", { name: "Confirm email" }).click();
   await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
 
-  // Sign in
+  // Sign in: a new user first creates their workspace
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Create your first workspace" })).toBeVisible();
+  await page.getByLabel("Workspace name").fill("E2E Payments");
+  await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Switch workspace" })).toHaveText("E2E Payments");
+  await expect(page).toHaveURL(/\/w\/[0-9a-f-]+$/);
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 
   // The session survives a reload (cookies, not memory)

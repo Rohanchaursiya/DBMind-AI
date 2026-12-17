@@ -1,45 +1,46 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test("app shell loads and navigates between modules", async ({ page }) => {
-  // The API is not running in this smoke test; stub the calls the shell makes.
+// The API is not running in these smoke tests; the calls the shell makes are stubbed.
+const WORKSPACE_ID = "0190c2b6-0000-7000-8000-0000000000aa";
+const workspace = { id: WORKSPACE_ID, name: "E2E", role: "OWNER", createdAt: "2026-12-17T10:00:00Z" };
+const unauthenticated = { title: "Unauthorized", status: 401, code: "auth.unauthenticated" };
+
+async function stubMeta(page: Page) {
   await page.route("**/api/v1/meta", (route) =>
     route.fulfill({ json: { version: "0.1.0-e2e", supportedDatabases: ["POSTGRESQL", "MONGODB"] } }),
   );
+}
+
+test("app shell loads and navigates between modules", async ({ page }) => {
+  await stubMeta(page);
   await page.route("**/api/v1/me", (route) =>
     route.fulfill({
       json: { id: "0190c2b6-0000-7000-8000-000000000001", email: "e2e@example.com", displayName: "E2E User" },
     }),
   );
+  await page.route("**/api/v1/workspaces", (route) => route.fulfill({ json: { items: [workspace] } }));
+  await page.route(`**/api/v1/workspaces/${WORKSPACE_ID}`, (route) => route.fulfill({ json: workspace }));
 
   await page.goto("/");
+  await expect(page).toHaveURL(new RegExp(`/w/${WORKSPACE_ID}$`));
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByText("API 0.1.0-e2e")).toBeVisible();
 
   await page.getByRole("link", { name: "Schema Explorer" }).click();
 
-  await expect(page).toHaveURL(/\/schema$/);
+  await expect(page).toHaveURL(new RegExp(`/w/${WORKSPACE_ID}/schema$`));
   await expect(page.getByRole("heading", { name: "Schema Explorer" })).toBeVisible();
 });
 
 test("signed-out visitors are sent to sign-in", async ({ page }) => {
-  await page.route("**/api/v1/meta", (route) =>
-    route.fulfill({ json: { version: "x", supportedDatabases: [] } }),
-  );
-  await page.route("**/api/v1/me", (route) =>
-    route.fulfill({
-      status: 401,
-      json: { title: "Unauthorized", status: 401, code: "auth.unauthenticated" },
-    }),
-  );
+  await stubMeta(page);
+  await page.route("**/api/v1/me", (route) => route.fulfill({ status: 401, json: unauthenticated }));
   await page.route("**/api/v1/auth/refresh", (route) =>
-    route.fulfill({
-      status: 401,
-      json: { title: "Unauthorized", status: 401, code: "auth.session_expired" },
-    }),
+    route.fulfill({ status: 401, json: { ...unauthenticated, code: "auth.session_expired" } }),
   );
 
-  await page.goto("/schema");
+  await page.goto(`/w/${WORKSPACE_ID}/schema`);
 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page).toHaveURL(/\/login\?redirect=%2Fschema$/);
+  await expect(page).toHaveURL(/\/login\?redirect=%2Fw%2F.+%2Fschema$/);
 });

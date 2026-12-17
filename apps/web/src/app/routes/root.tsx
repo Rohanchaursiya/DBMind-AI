@@ -4,7 +4,7 @@ import { AppShell } from "../layout/AppShell";
 import { AuthLayout } from "../layout/AuthLayout";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
-import { requireSignedIn } from "./guards";
+import { openPreferredWorkspace, requireWorkspace } from "./guards";
 
 export type RouterContext = { queryClient: QueryClient };
 
@@ -14,15 +14,22 @@ export const rootRoute = createRootRouteWithContext<RouterContext>()({
   errorComponent: RouteErrorPage,
 });
 
-/** Pathless layout for the signed-in application (sidebar + top bar). */
-export const appLayoutRoute = createRoute({
+/** "/" has no page of its own: it sends the user to a workspace. */
+export const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
-  id: "app",
-  beforeLoad: (args) => requireSignedIn(args),
+  path: "/",
+  beforeLoad: (args) => openPreferredWorkspace(args),
+});
+
+/** Everything inside a workspace (sidebar + top bar). The workspace id is part of every URL. */
+export const workspaceLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/w/$workspaceId",
+  beforeLoad: (args) => requireWorkspace(args),
   component: AppShell,
 });
 
-/** Pathless layout for account screens (no sidebar). */
+/** Pathless layout for account and onboarding screens (no sidebar). */
 export const authLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "auth",

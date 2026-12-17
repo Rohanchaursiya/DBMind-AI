@@ -7,7 +7,7 @@ type FormFieldProps = {
   label: string;
   /** The single form control (Input, Select, ...). It receives id and ARIA attributes automatically. */
   children: ReactElement;
-  description?: string;
+  description?: string | undefined;
   /** Validation message; marks the control invalid and announces the message. */
   error?: string | undefined;
   className?: string;

@@ -20,6 +20,7 @@ export { Spinner } from "./primitives/Spinner";
 export { toast, Toaster } from "./primitives/Toaster";
 
 export { Alert } from "./patterns/Alert";
+export { ConfirmDialog } from "./patterns/ConfirmDialog";
 export { EmptyState } from "./patterns/EmptyState";
 export { ErrorState } from "./patterns/ErrorState";
 export { FormField } from "./patterns/FormField";

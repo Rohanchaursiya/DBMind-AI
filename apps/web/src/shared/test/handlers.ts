@@ -9,7 +9,16 @@ export const fixtures = {
     email: "ann@example.com",
     displayName: "Ann Lee",
   } satisfies Schemas["CurrentUser"],
+  workspace: {
+    id: "0190c2b6-0000-7000-8000-0000000000aa",
+    name: "Payments",
+    role: "OWNER",
+    createdAt: "2026-12-17T10:00:00Z",
+  } satisfies Schemas["Workspace"],
 };
+
+/** Path of a page inside the fixture workspace, e.g. `inWorkspace("/schema")`. */
+export const inWorkspace = (path = "") => `/w/${fixtures.workspace.id}${path}`;
 
 const unauthenticated = () => problem(401, "auth.unauthenticated", "Sign in to continue.");
 
@@ -27,8 +36,16 @@ export const handlers = [
   http.post("*/api/v1/auth/logout", () => new HttpResponse(null, { status: 204 })),
 ];
 
-/** Handlers for a signed-in user: `server.use(...signedIn)`. */
-export const signedIn = [http.get("*/api/v1/me", () => HttpResponse.json(fixtures.user))];
+/** Handlers for a signed-in user with one workspace: `server.use(...signedIn)`. */
+export const signedIn = [
+  http.get("*/api/v1/me", () => HttpResponse.json(fixtures.user)),
+  http.get("*/api/v1/workspaces", () => HttpResponse.json({ items: [fixtures.workspace] })),
+  http.get("*/api/v1/workspaces/:workspaceId", ({ params }) =>
+    params.workspaceId === fixtures.workspace.id
+      ? HttpResponse.json(fixtures.workspace)
+      : problem(404, "workspace.not_found", "This workspace does not exist or you do not have access to it."),
+  ),
+];
 
 export function problem(
   status: number,
