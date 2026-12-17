@@ -4,6 +4,7 @@ import ai.dbmind.api.connection.application.CredentialVault;
 import ai.dbmind.api.connection.domain.ConnectionSecret;
 import ai.dbmind.api.connection.domain.SealedSecret;
 import ai.dbmind.core.crypto.CredentialCipher;
+import ai.dbmind.core.crypto.SecretCodec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,8 +23,6 @@ import org.springframework.stereotype.Component;
 class TinkCredentialVault implements CredentialVault {
 
     private static final Logger log = LoggerFactory.getLogger(TinkCredentialVault.class);
-    private static final char PASSWORD = 'P';
-    private static final char CONNECTION_STRING = 'C';
 
     private final CredentialCipher cipher;
 
@@ -33,11 +32,12 @@ class TinkCredentialVault implements CredentialVault {
 
     @Override
     public SealedSecret seal(UUID connectionId, ConnectionSecret secret) {
-        char kind = switch (secret) {
-            case ConnectionSecret.Password password -> PASSWORD;
-            case ConnectionSecret.ConnectionString connectionString -> CONNECTION_STRING;
+        SecretCodec.Kind kind = switch (secret) {
+            case ConnectionSecret.Password password -> SecretCodec.Kind.PASSWORD;
+            case ConnectionSecret.ConnectionString connectionString -> SecretCodec.Kind.CONNECTION_STRING;
         };
-        byte[] plaintext = (kind + secret.value()).getBytes(StandardCharsets.UTF_8);
+        byte[] plaintext = SecretCodec.encode(new SecretCodec.Secret(kind, secret.value()))
+                .getBytes(StandardCharsets.UTF_8);
         try {
             return new SealedSecret(cipher.encrypt(plaintext, connectionId.toString()));
         } catch (GeneralSecurityException e) {
@@ -53,11 +53,10 @@ class TinkCredentialVault implements CredentialVault {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Could not decrypt the secret of connection " + connectionId, e);
         }
-        String value = plaintext.substring(1);
-        return switch (plaintext.charAt(0)) {
-            case PASSWORD -> new ConnectionSecret.Password(value);
-            case CONNECTION_STRING -> new ConnectionSecret.ConnectionString(value);
-            default -> throw new IllegalStateException("Unknown secret kind for connection " + connectionId);
+        SecretCodec.Secret decoded = SecretCodec.decode(plaintext);
+        return switch (decoded.kind()) {
+            case PASSWORD -> new ConnectionSecret.Password(decoded.value());
+            case CONNECTION_STRING -> new ConnectionSecret.ConnectionString(decoded.value());
         };
     }
 

@@ -87,14 +87,14 @@ jobs:
       - run: pnpm --filter @dbmind/web exec playwright install --with-deps chromium
       - name: Start API, database and Mailpit
         run: |
-          docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db redis mailpit sample-postgres api
+          docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db redis mailpit sample-postgres api collector
           timeout 180 sh -c 'until curl -sf http://localhost:8080/actuator/health; do sleep 3; done'
       - run: pnpm test:e2e
         env:
           E2E_FULL_STACK: "1"
       - name: API logs
         if: failure()
-        run: docker compose -f infra/docker/compose.yml logs api
+        run: docker compose -f infra/docker/compose.yml logs api collector
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

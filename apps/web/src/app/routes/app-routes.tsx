@@ -2,7 +2,8 @@ import { Button } from "@dbmind/ui";
 import { createRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { ConnectionsPage, EditConnectionPage, NewConnectionPage } from "@/features/connections";
-import { useCanManageWorkspace, WorkspaceSettingsPage } from "@/features/workspaces";
+import { ConnectionDiscovery } from "@/features/discovery";
+import { useCanContribute, useCanManageWorkspace, WorkspaceSettingsPage } from "@/features/workspaces";
 import { type ModuleRoutePath, navigationItem } from "../navigation";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
 import { workspaceLayoutRoute } from "./root";
@@ -88,13 +89,16 @@ export const editConnectionRoute = createRoute({
   component: function EditConnectionRoute() {
     const { workspaceId, connectionId } = editConnectionRoute.useParams();
     const navigate = useNavigate();
+    const canContribute = useCanContribute(workspaceId);
     return (
       <EditConnectionPage
         workspaceId={workspaceId}
         connectionId={connectionId}
         canManage={useCanManageWorkspace(workspaceId)}
         onDone={() => void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId } })}
-      />
+      >
+        <ConnectionDiscovery workspaceId={workspaceId} connectionId={connectionId} canStart={canContribute} />
+      </EditConnectionPage>
     );
   },
 });

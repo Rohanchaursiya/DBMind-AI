@@ -327,6 +327,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/discoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** Recent discovery runs of a connection, newest first */
+        get: operations["listDiscoveryRuns"];
+        put?: never;
+        /**
+         * Discover the database's structure now (member or above)
+         * @description Queues a run and returns at once. A connection has at most one queued or running run; asking again while one is active returns that run.
+         */
+        post: operations["startDiscovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/discoveries/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+                runId: string;
+            };
+            cookie?: never;
+        };
+        /** One discovery run */
+        get: operations["getDiscoveryRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -508,6 +553,34 @@ export interface components {
             durationMs: number;
             /** Format: date-time */
             checkedAt: string;
+        };
+        DiscoveryRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            connectionId: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+            /**
+             * @description Why the run started.
+             * @enum {string}
+             */
+            trigger: "MANUAL" | "CONNECTION_CREATED" | "CONNECTION_RECONFIGURED";
+            /** Format: date-time */
+            queuedAt: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** @description Tables, views and collections found (succeeded runs). */
+            entityCount?: number;
+            /** @description Whether the structure differed from the previous snapshot (succeeded runs). */
+            changed?: boolean;
+            /** @description Why the run failed. */
+            error?: string;
+        };
+        DiscoveryRunList: {
+            items: components["schemas"]["DiscoveryRun"][];
         };
         ConnectionList: {
             items: components["schemas"]["Connection"][];
@@ -1072,6 +1145,83 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDiscoveryRuns: {
+        parameters: {
+            query?: {
+                /** @description Page size (1-100, default 25). */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRunList"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startDiscovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued (or already queued/running) */
+            202: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRun"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiscoveryRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRun"];
+                };
             };
             default: components["responses"]["Problem"];
         };

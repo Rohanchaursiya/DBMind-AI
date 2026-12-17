@@ -4,6 +4,21 @@ spring:
   threads:
     virtual:
       enabled: true
+  # The same database as the API; the API owns its schema.
+  datasource:
+    url: ${APP_DB_URL:jdbc:postgresql://localhost:5432/dbmind}
+    username: ${APP_DB_USER:dbmind}
+    password: ${APP_DB_PASSWORD:dbmind}
+    hikari:
+      maximum-pool-size: 5
+
+dbmind:
+  collector:
+    scheduling-enabled: true
+    poll-interval: 2s
+    stale-run-timeout: 15m
+    allow-private-networks: ${CONNECTIONS_ALLOW_PRIVATE_NETWORKS:false}
+    credentials-keyset-path: ${CREDENTIALS_KEYSET_PATH:./.local/credentials-keyset.json}
 
 # HTTP is only for health/metrics probes.
 server:

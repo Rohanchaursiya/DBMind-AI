@@ -1,11 +1,11 @@
-package ai.dbmind.api.connection.infrastructure;
+package ai.dbmind.core.net;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.List;
 
 /** DNS lookups, behind an interface so the host policy can be tested without real DNS. */
-interface HostResolver {
+public interface HostResolver {
 
     List<InetAddress> addresses(String host) throws UnknownHostException;
 

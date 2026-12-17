@@ -119,7 +119,7 @@ class AdapterConnectionTesterTest {
             }
         };
         var properties = new ConnectionTestProperties(true, timeout, slots);
-        HostResolver literalOnly = new HostResolver() {
+        ai.dbmind.core.net.HostResolver literalOnly = new ai.dbmind.core.net.HostResolver() {
             @Override
             public List<InetAddress> addresses(String host) throws java.net.UnknownHostException {
                 return List.of(InetAddress.getByName(host));
@@ -131,7 +131,8 @@ class AdapterConnectionTesterTest {
             }
         };
         return new AdapterConnectionTester(new AdapterRegistry(List.of(fake, fakeMongo)),
-                new HostPolicy(literalOnly, properties), properties, Clock.systemUTC());
+                new ConnectionHostGuard(new ai.dbmind.core.net.HostPolicy(literalOnly, true)), properties,
+                Clock.systemUTC());
     }
 
     private static void sleep(Duration duration) {

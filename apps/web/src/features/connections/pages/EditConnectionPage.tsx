@@ -11,6 +11,7 @@ import {
   Skeleton,
   toast,
 } from "@dbmind/ui";
+import type { ReactNode } from "react";
 import { errorMessage } from "@/shared/api/error-messages";
 import {
   useConnection,
@@ -30,6 +31,8 @@ type EditConnectionPageProps = {
   connectionId: string;
   canManage: boolean;
   onDone: () => void;
+  /** Extra sections from other features (e.g. discovery), shown under the connection test. */
+  children?: ReactNode;
 };
 
 export function EditConnectionPage({
@@ -37,6 +40,7 @@ export function EditConnectionPage({
   connectionId,
   canManage,
   onDone,
+  children,
 }: EditConnectionPageProps) {
   const connection = useConnection(workspaceId, connectionId);
   const update = useUpdateConnection(workspaceId, connectionId);
@@ -68,6 +72,7 @@ export function EditConnectionPage({
           testSaved.mutate();
         }}
       />
+      {children}
       {canManage ? (
         <>
           <Card>

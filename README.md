@@ -26,6 +26,7 @@ docs/adr/           Architecture decision records
 ```
 
 Stack and the reasons for it: [docs/adr/0001-tech-stack.md](docs/adr/0001-tech-stack.md).
+How background discovery works: [docs/adr/0003-collector-and-discovery-queue.md](docs/adr/0003-collector-and-discovery-queue.md).
 How code is structured (backend modules, frontend layers, error handling):
 [docs/adr/0002-code-architecture.md](docs/adr/0002-code-architecture.md).
 
@@ -44,6 +45,7 @@ make setup       # install dependencies
 make infra-up    # app Postgres, Redis, sample databases
 make dev-api     # http://localhost:8080  (contract at /api/openapi.yaml)
 make dev-web     # http://localhost:5173
+make dev-collector # discovery worker (needs the API to have created the database and keyset)
 make dev-ai      # http://localhost:8000
 ```
 

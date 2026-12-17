@@ -1,0 +1,51 @@
+package ai.dbmind.adapter.spi.schema;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.List;
+
+/**
+ * Everything discovery found.
+ *
+ * @param truncated true when the database had more entities than the adapter's limit
+ */
+public record SchemaModel(List<SchemaEntity> entities, List<SchemaRelationship> relationships, boolean truncated) {
+
+    public SchemaModel {
+        entities = List.copyOf(entities);
+        relationships = List.copyOf(relationships);
+    }
+
+    /**
+     * A SHA-256 over the structure (not over estimates like row counts or sizes, which change all the
+     * time). Equal fingerprints mean the structure did not change, so a new snapshot is not needed.
+     * Independent of the order the adapter returned things in.
+     */
+    public String fingerprint() {
+        var canonical = new StringBuilder();
+        entities.stream().sorted(Comparator.comparing(SchemaEntity::ref)).forEach(entity -> {
+            canonical.append("E|").append(entity.ref()).append('|').append(entity.kind()).append('\n');
+            entity.fields().forEach(field -> canonical.append("F|").append(field.name()).append('|')
+                    .append(field.dataType()).append('|').append(field.nullable()).append('|')
+                    .append(field.primaryKey()).append('|').append(field.defaultValue()).append('|')
+                    .append(field.observedTypes()).append('\n'));
+            entity.indexes().stream().sorted(Comparator.comparing(SchemaIndex::name)).forEach(index -> canonical
+                    .append("I|").append(index.name()).append('|').append(index.fields()).append('|')
+                    .append(index.unique()).append('|').append(index.primary()).append('\n'));
+        });
+        relationships.stream()
+                .map(r -> "R|" + r.from() + r.fromFields() + "->" + r.to() + r.toFields() + "|" + r.origin())
+                .sorted()
+                .forEach(line -> canonical.append(line).append('\n'));
+        canonical.append("T|").append(truncated);
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

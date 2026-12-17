@@ -38,16 +38,16 @@ class AdapterConnectionTester implements ConnectionTester, DisposableBean {
     private static final String REDACTED = "****";
 
     private final AdapterRegistry adapters;
-    private final HostPolicy hostPolicy;
+    private final ConnectionHostGuard hostGuard;
     private final ConnectionTestProperties properties;
     private final Clock clock;
     private final Semaphore slots;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-    AdapterConnectionTester(AdapterRegistry adapters, HostPolicy hostPolicy, ConnectionTestProperties properties,
+    AdapterConnectionTester(AdapterRegistry adapters, ConnectionHostGuard hostGuard, ConnectionTestProperties properties,
             Clock clock) {
         this.adapters = adapters;
-        this.hostPolicy = hostPolicy;
+        this.hostGuard = hostGuard;
         this.properties = properties;
         this.clock = clock;
         this.slots = new Semaphore(properties.maxConcurrentTests());
@@ -60,7 +60,7 @@ class AdapterConnectionTester implements ConnectionTester, DisposableBean {
         }
         Instant started = clock.instant();
         try {
-            hostPolicy.check(endpoint, secret);
+            hostGuard.check(endpoint, secret);
             Future<ConnectionTestResult> result = executor.submit(() -> adapters
                     .get(DatabaseType.valueOf(endpoint.kind().name()))
                     .testConnection(configFor(endpoint, secret)));

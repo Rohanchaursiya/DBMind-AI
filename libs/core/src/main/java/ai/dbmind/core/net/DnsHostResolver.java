@@ -1,4 +1,4 @@
-package ai.dbmind.api.connection.infrastructure;
+package ai.dbmind.core.net;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -9,10 +9,9 @@ import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
 import javax.naming.directory.Attribute;
 import javax.naming.directory.InitialDirContext;
-import org.springframework.stereotype.Component;
 
-@Component
-class DnsHostResolver implements HostResolver {
+/** System DNS, plus SRV lookups through the JDK's JNDI DNS provider. */
+public final class DnsHostResolver implements HostResolver {
 
     @Override
     public List<InetAddress> addresses(String host) throws UnknownHostException {
