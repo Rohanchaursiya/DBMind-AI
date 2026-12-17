@@ -27,6 +27,13 @@ deployable so it can later run inside a customer's network (self-hosted collecto
 4. **Snapshots are written only when the structure changes.** `SchemaModel.fingerprint()` hashes the
    structure (not volatile statistics); an unchanged database reuses the latest snapshot.
 5. **Extension-owned objects are not part of the schema** (e.g. `pg_stat_statements` views).
+6. **MongoDB structure is inferred from a sample.** Each collection is described from `$sample`
+   (1,000 documents): field paths (array elements share their array's path, as in queries), every
+   type seen, and the share of documents containing the field. References are guessed from ObjectId
+   fields named after a collection (`userId` → `users`) and kept only if at least half of the sampled
+   ids exist there; they are stored as INFERRED with that share as confidence, never as confirmed.
+   Because samples are random, the fingerprint counts only sampled fields present in at least 5% of
+   documents, by dominant type, so sampling noise is not mistaken for a schema change.
 
 ## Consequences
 

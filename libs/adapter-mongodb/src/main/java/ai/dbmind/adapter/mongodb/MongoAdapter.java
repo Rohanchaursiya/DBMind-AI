@@ -5,6 +5,8 @@ import ai.dbmind.adapter.spi.ConnectionConfig;
 import ai.dbmind.adapter.spi.ConnectionTestResult;
 import ai.dbmind.adapter.spi.DatabaseAdapter;
 import ai.dbmind.adapter.spi.DatabaseType;
+import ai.dbmind.adapter.spi.DiscoveryException;
+import ai.dbmind.adapter.spi.schema.SchemaModel;
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoCredential;
@@ -62,6 +64,16 @@ public class MongoAdapter implements DatabaseAdapter {
             return new ConnectionTestResult(true, version, capabilities, List.copyOf(warnings), null);
         } catch (MongoException e) {
             return ConnectionTestResult.failed("[%d] %s".formatted(e.getCode(), e.getMessage()));
+        }
+    }
+
+    /** Reads collections and infers their documents' shape from a sample. Reads no more than the sample. */
+    @Override
+    public SchemaModel discoverSchema(ConnectionConfig config) {
+        try (MongoClient client = open(config)) {
+            return new MongoSchemaReader(client.getDatabase(config.database())).read();
+        } catch (MongoException e) {
+            throw new DiscoveryException("[%d] %s".formatted(e.getCode(), e.getMessage()), e);
         }
     }
 

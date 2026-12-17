@@ -7,7 +7,7 @@ test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
 const PASSWORD = "correct horse battery";
 
-test("a new user signs up, confirms, creates a workspace, connects, tests and discovers a database, signs out and resets their password", async ({
+test("a new user signs up, confirms, creates a workspace, connects, tests and discovers Postgres and MongoDB, signs out and resets their password", async ({
   page,
 }) => {
   const email = `e2e-${String(Date.now())}@example.com`;
@@ -68,6 +68,21 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
     timeout: 30_000,
   });
   await expect(page.getByText("After the connection was added", { exact: false })).toBeVisible();
+
+  // MongoDB: the structure is inferred from sampled documents
+  await page.getByRole("link", { name: "Database Connections" }).click();
+  await page.getByRole("link", { name: "Add connection" }).click();
+  await page.getByRole("radio", { name: "MongoDB" }).check();
+  await page.getByLabel("Name", { exact: true }).fill("Sample events");
+  await page
+    .getByLabel("Connection string")
+    .fill("mongodb://dbmind_reader:reader@sample-mongo:27017/?authSource=admin");
+  await page.getByLabel("Database", { exact: true }).fill("shop");
+  await page.getByRole("button", { name: "Add connection" }).click();
+  await page.getByRole("link", { name: "Sample events" }).click();
+  await expect(page.getByText("Found 2 tables, views and collections.", { exact: false })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 
   // The session survives a reload (cookies, not memory)
