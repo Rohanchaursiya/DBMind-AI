@@ -62,6 +62,8 @@ services:
       AUTH_COOKIE_SECURE: "false"
       CREDENTIALS_KEYSET_PATH: /var/lib/dbmind/credentials-keyset.json
       CREDENTIALS_CREATE_IF_MISSING: "true"
+      # The sample databases live on the private Docker network.
+      CONNECTIONS_ALLOW_PRIVATE_NETWORKS: "true"
     volumes: [api-secrets:/var/lib/dbmind]
     ports: ["8080:8080"]
     depends_on:

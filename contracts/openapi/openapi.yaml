@@ -356,6 +356,51 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /api/v1/workspaces/{workspaceId}/connections/test:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    post:
+      tags: [connections]
+      operationId: testConnectionSettings
+      summary: Try connection settings before saving them (admin or owner)
+      description: >
+        A database that refuses the connection is a normal result (`ok: false`), not an HTTP error.
+        Errors: `connection.host_not_allowed` (422) for hosts on blocked networks,
+        `connection.too_many_tests` (429) when the test capacity is in use.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionTestRequest"
+      responses:
+        "200":
+          description: The test ran; see `ok`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/test:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    post:
+      tags: [connections]
+      operationId: testConnection
+      summary: Test a saved connection and record the result on it (member or above)
+      responses:
+        "200":
+          description: The test ran; the connection's status, version and capabilities are updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+        default:
+          $ref: "#/components/responses/Problem"
+
   /api/v1/workspaces/{workspaceId}/connections/{connectionId}:
     parameters:
       - $ref: "#/components/parameters/WorkspaceId"
@@ -730,7 +775,7 @@ components:
 
     Connection:
       type: object
-      required: [id, name, type, environment, status, tags, endpoint, createdAt, updatedAt]
+      required: [id, name, type, environment, status, tags, endpoint, capabilities, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -752,6 +797,17 @@ components:
         lastCheckedAt:
           type: string
           format: date-time
+        serverVersion:
+          type: string
+          description: From the last successful test.
+        capabilities:
+          type: array
+          description: From the last successful test.
+          items:
+            $ref: "#/components/schemas/Capability"
+        lastError:
+          type: string
+          description: Why the last test failed.
         createdAt:
           type: string
           format: date-time
@@ -773,6 +829,61 @@ components:
           type: string
         tls:
           type: boolean
+
+    ConnectionTestRequest:
+      type: object
+      required: [settings]
+      properties:
+        settings:
+          $ref: "#/components/schemas/ConnectionSettings"
+        connectionId:
+          type: string
+          format: uuid
+          description: >
+            When editing a saved connection: its id, so an omitted password or connection string
+            falls back to the stored one.
+
+    Capability:
+      type: string
+      enum:
+        [
+          TEST_CONNECTION,
+          DISCOVER_SCHEMA,
+          INDEXES,
+          DATABASE_STATS,
+          QUERY_STATS,
+          ACTIVE_CONNECTIONS,
+          EXECUTION_PLAN,
+          READ_ONLY_QUERY,
+        ]
+
+    ConnectionTestResult:
+      type: object
+      required: [ok, capabilities, warnings, durationMs, checkedAt]
+      properties:
+        ok:
+          type: boolean
+        serverVersion:
+          type: string
+        capabilities:
+          type: array
+          description: What DBMind can do with these permissions.
+          items:
+            $ref: "#/components/schemas/Capability"
+        warnings:
+          type: array
+          description: Things to fix, e.g. a missing monitoring role or an account that can write.
+          items:
+            type: string
+        error:
+          type: string
+          description: Why the connection failed (never contains the password).
+        durationMs:
+          type: integer
+          format: int64
+        checkedAt:
+          type: string
+          format: date-time
 
     ConnectionList:
       type: object

@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  * A MongoDB connection string, parsed just enough to show where it points (hosts, user, TLS)
  * without revealing the password. Full validation happens when the connection is tested.
  */
-public record MongoConnectionString(String raw, String hosts, String username, boolean tls) {
+public record MongoConnectionString(String raw, String hosts, String username, boolean tls, boolean srv) {
 
     // scheme://[user[:password]@]hosts[/[database]][?options]
     private static final Pattern SHAPE =
@@ -32,7 +32,7 @@ public record MongoConnectionString(String raw, String hosts, String username, b
         boolean tlsDisabled = options.matches("(^|.*&)(tls|ssl)=false(&.*|$)");
         // SRV connections use TLS unless explicitly disabled.
         boolean tls = tlsOption || (srv && !tlsDisabled);
-        return new MongoConnectionString(value, matcher.group(3), user, tls);
+        return new MongoConnectionString(value, matcher.group(3), user, tls, srv);
     }
 
     public Endpoint.Mongo endpoint(String databaseName) {
@@ -41,7 +41,7 @@ public record MongoConnectionString(String raw, String hosts, String username, b
 
     @Override
     public String toString() {
-        return "MongoConnectionString[hosts=%s, username=%s, tls=%s]".formatted(hosts, username, tls);
+        return "MongoConnectionString[hosts=%s, username=%s, tls=%s, srv=%s]".formatted(hosts, username, tls, srv);
     }
 
     public static final class InvalidConnectionStringException extends InvalidInputException {

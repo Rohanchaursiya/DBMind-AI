@@ -1,8 +1,9 @@
 import { Alert, Button, Checkbox, FormField, Input, Select } from "@dbmind/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { type FieldErrors, useForm, useWatch } from "react-hook-form";
 import { applyServerErrors } from "@/shared/forms/server-errors";
-import type { ConnectionInput } from "../api/connections";
+import type { ConnectionInput, ConnectionTestResult } from "../api/connections";
 import {
   type ConnectionFormInput,
   type ConnectionFormValues,
@@ -12,12 +13,15 @@ import {
   toConnectionInput,
 } from "../model/connection-form";
 import { DATABASE_LABELS, ENVIRONMENT_LABELS, ENVIRONMENTS } from "../model/labels";
+import { ConnectionTestResultPanel } from "./ConnectionTestResultPanel";
 
 type ConnectionFormProps = {
   mode: "create" | "edit";
   defaultValues: ConnectionFormInput;
   submitLabel: string;
   onSubmit: (input: ConnectionInput) => Promise<unknown>;
+  /** Tries the current settings without saving them. */
+  onTest?: (input: ConnectionInput) => Promise<ConnectionTestResult>;
   onCancel?: () => void;
 };
 
@@ -31,8 +35,11 @@ export function ConnectionForm({
   defaultValues,
   submitLabel,
   onSubmit,
+  onTest,
   onCancel,
 }: ConnectionFormProps) {
+  const [testResult, setTestResult] = useState<ConnectionTestResult>();
+  const [testing, setTesting] = useState(false);
   const {
     register,
     handleSubmit,
@@ -47,6 +54,20 @@ export function ConnectionForm({
   });
   const type = useWatch({ control, name: "settings.type" });
   const keepSecretHint = mode === "edit" ? "Leave empty to keep the current one." : undefined;
+
+  // Same validation as saving, then the settings are tried instead of stored.
+  const test = handleSubmit(async (values) => {
+    if (!onTest) return;
+    setTesting(true);
+    setTestResult(undefined);
+    try {
+      setTestResult(await onTest(toConnectionInput(values)));
+    } catch (error) {
+      applyServerErrors(error, setError, []);
+    } finally {
+      setTesting(false);
+    }
+  });
 
   const submit = handleSubmit(async (values) => {
     try {
@@ -163,10 +184,17 @@ export function ConnectionForm({
         <Input autoComplete="off" placeholder="core, eu" {...register("tags")} />
       </FormField>
 
+      {testResult && <ConnectionTestResultPanel result={testResult} />}
+
       <div className="flex gap-2">
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} disabled={testing}>
           {submitLabel}
         </Button>
+        {onTest && (
+          <Button variant="outline" loading={testing} disabled={isSubmitting} onClick={() => void test()}>
+            Test connection
+          </Button>
+        )}
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>
             Cancel

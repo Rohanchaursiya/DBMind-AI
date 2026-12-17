@@ -87,7 +87,7 @@ jobs:
       - run: pnpm --filter @dbmind/web exec playwright install --with-deps chromium
       - name: Start API, database and Mailpit
         run: |
-          docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db mailpit api
+          docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db redis mailpit sample-postgres api
           timeout 180 sh -c 'until curl -sf http://localhost:8080/actuator/health; do sleep 3; done'
       - run: pnpm test:e2e
         env:

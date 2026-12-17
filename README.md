@@ -58,6 +58,12 @@ Database passwords and MongoDB connection strings are encrypted with a Tink keys
 `api-secrets` volume). In production, provide the keyset from a secret store and keep
 `CREDENTIALS_CREATE_IF_MISSING=false`: losing the keyset makes every stored secret unreadable.
 
+### Which hosts the API may connect to
+
+To protect internal networks, the API refuses to connect to loopback and private addresses unless
+`CONNECTIONS_ALLOW_PRIVATE_NETWORKS=true`. Docker Compose sets it so the sample databases can be
+tested; leave it unset on a shared deployment.
+
 ### Sample databases
 
 `make infra-up` also starts two databases to connect to from the app, each with a read-only

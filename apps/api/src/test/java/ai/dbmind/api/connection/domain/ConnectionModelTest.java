@@ -56,7 +56,9 @@ class ConnectionModelTest {
         var connection = postgres();
         var restored = DatabaseConnection.restore(connection.id(), connection.workspaceId(), connection.name(),
                 connection.environment(), connection.tags(), connection.endpoint(), connection.secret(),
-                ConnectionStatus.CONNECTED, Instant.EPOCH, connection.createdAt(), connection.updatedAt());
+                new DatabaseConnection.TestState(ConnectionStatus.CONNECTED, Instant.EPOCH, "17.2",
+                        List.of("DISCOVER_SCHEMA"), null),
+                connection.createdAt(), connection.updatedAt());
 
         boolean unchanged = restored.reconfigure(restored.endpoint(), restored.secret(), Instant.EPOCH);
         assertThat(unchanged).isFalse();
@@ -67,6 +69,34 @@ class ConnectionModelTest {
         assertThat(changed).isTrue();
         assertThat(restored.status()).isEqualTo(ConnectionStatus.PENDING);
         assertThat(restored.lastCheckedAt()).isNull();
+        assertThat(restored.serverVersion()).isNull();
+        assertThat(restored.capabilities()).isEmpty();
+    }
+
+    @Test
+    void recordsSuccessfulAndFailedTests() {
+        var connection = postgres();
+        Instant at = Instant.parse("2026-12-17T10:00:00Z");
+
+        connection.recordTest(new TestOutcome(true, "17.2", List.of("DISCOVER_SCHEMA"), List.of(), null,
+                java.time.Duration.ofMillis(40), at));
+        assertThat(connection.status()).isEqualTo(ConnectionStatus.CONNECTED);
+        assertThat(connection.serverVersion()).isEqualTo("17.2");
+        assertThat(connection.capabilities()).containsExactly("DISCOVER_SCHEMA");
+
+        connection.recordTest(TestOutcome.failed("password authentication failed", java.time.Duration.ZERO, at));
+        assertThat(connection.status()).isEqualTo(ConnectionStatus.FAILED);
+        assertThat(connection.lastError()).isEqualTo("password authentication failed");
+        assertThat(connection.capabilities()).as("stale capabilities are dropped").isEmpty();
+    }
+
+    @Test
+    void sameServerComparesHostAndPortOnly() {
+        var a = new Endpoint.Postgres("DB.internal", 5432, "shop", "reader", true);
+
+        assertThat(a.sameServerAs(new Endpoint.Postgres("db.internal", 5432, "other", "admin", false))).isTrue();
+        assertThat(a.sameServerAs(new Endpoint.Postgres("evil.example", 5432, "shop", "reader", true))).isFalse();
+        assertThat(a.sameServerAs(new Endpoint.Postgres("db.internal", 6543, "shop", "reader", true))).isFalse();
     }
 
     @Test

@@ -25,6 +25,7 @@ export const connectionFixture = {
   status: "PENDING",
   tags: ["core"],
   endpoint: { hosts: "db.internal:5432", databaseName: "shop", username: "reader", tls: true },
+  capabilities: [],
   createdAt: "2026-12-17T10:00:00Z",
   updatedAt: "2026-12-17T10:00:00Z",
 } satisfies Schemas["Connection"];
