@@ -1,0 +1,70 @@
+# Local development infrastructure.
+#   make infra-up                         -> app Postgres, Redis, and two sample target databases
+#   docker compose ... --profile apps up  -> also runs api, collector and ai in containers
+name: dbmind
+
+services:
+  # DBMind's own metadata store (pgvector for schema embeddings).
+  app-db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: dbmind
+      POSTGRES_USER: dbmind
+      POSTGRES_PASSWORD: dbmind
+    ports: ["5432:5432"]
+    volumes: [app-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbmind"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    ports: ["6379:6379"]
+
+  # --- Sample "customer" databases to connect to from the UI ---
+
+  sample-postgres:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports: ["5433:5432"]
+    volumes: [./sample-postgres:/docker-entrypoint-initdb.d:ro]
+
+  sample-mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin
+      MONGO_INITDB_DATABASE: shop
+    ports: ["27018:27017"]
+    volumes: [./sample-mongo:/docker-entrypoint-initdb.d:ro]
+
+  # --- Application services (optional; usually run from the IDE / make dev-*) ---
+
+  api:
+    profiles: [apps]
+    build: { context: ../.., dockerfile: apps/api/Dockerfile }
+    environment:
+      APP_DB_URL: jdbc:postgresql://app-db:5432/dbmind
+    ports: ["8080:8080"]
+    depends_on:
+      app-db: { condition: service_healthy }
+
+  collector:
+    profiles: [apps]
+    build: { context: ../.., dockerfile: apps/collector/Dockerfile }
+    ports: ["8081:8081"]
+
+  ai:
+    profiles: [apps]
+    build: { context: ../../apps/ai }
+    environment:
+      API_BASE_URL: http://api:8080
+    ports: ["8000:8000"]
+
+volumes:
+  app-db:
