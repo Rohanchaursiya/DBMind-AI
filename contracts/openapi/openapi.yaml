@@ -18,6 +18,8 @@ tags:
     description: Sign-in, token refresh and sign-out
   - name: account
     description: The signed-in user
+  - name: workspaces
+    description: Workspaces the signed-in user belongs to
 
 paths:
   /api/v1/meta:
@@ -223,6 +225,91 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /api/v1/workspaces:
+    get:
+      tags: [workspaces]
+      operationId: listWorkspaces
+      summary: Workspaces the signed-in user belongs to, oldest first
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceList"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [workspaces]
+      operationId: createWorkspace
+      summary: Create a workspace; the creator becomes its owner
+      description: "Errors: `workspace.name_taken` (409)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    get:
+      tags: [workspaces]
+      operationId: getWorkspace
+      summary: A workspace and the caller's role in it
+      description: "`workspace.not_found` (404) also when the caller is not a member."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [workspaces]
+      operationId: updateWorkspace
+      summary: Rename a workspace (admin or owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [workspaces]
+      operationId: deleteWorkspace
+      summary: Delete a workspace and everything in it (owner only)
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     sessionCookie:
@@ -237,6 +324,13 @@ components:
         type: string
 
   parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     RefreshCookie:
       name: dbmind_refresh
       in: cookie
@@ -402,6 +496,44 @@ components:
           type: string
         displayName:
           type: string
+
+    WorkspaceRole:
+      type: string
+      description: "OWNER > ADMIN > MEMBER > VIEWER: each role can do everything the next one can."
+      enum: [OWNER, ADMIN, MEMBER, VIEWER]
+
+    Workspace:
+      type: object
+      required: [id, name, role, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/WorkspaceRole"
+        createdAt:
+          type: string
+          format: date-time
+
+    WorkspaceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workspace"
+
+    WorkspaceInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
 
     PageInfo:
       type: object

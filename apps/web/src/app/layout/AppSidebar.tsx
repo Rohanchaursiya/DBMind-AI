@@ -10,8 +10,10 @@ import { Link } from "@tanstack/react-router";
 import { Database } from "lucide-react";
 import { ApiVersion } from "@/features/system";
 import { managementNavigation, type NavigationItem, workspaceNavigation } from "../navigation";
+import { workspaceLayoutRoute } from "../routes/root";
 
 export function AppSidebar() {
+  const { workspaceId } = workspaceLayoutRoute.useParams();
   return (
     <Sidebar>
       <SidebarHeader>
@@ -19,8 +21,8 @@ export function AppSidebar() {
         DBMind AI
       </SidebarHeader>
       <SidebarContent aria-label="Main">
-        <NavigationSection title="Workspace" items={workspaceNavigation} />
-        <NavigationSection title="Management" items={managementNavigation} />
+        <NavigationSection title="Workspace" items={workspaceNavigation} workspaceId={workspaceId} />
+        <NavigationSection title="Management" items={managementNavigation} workspaceId={workspaceId} />
       </SidebarContent>
       <SidebarFooter>
         <ApiVersion />
@@ -29,12 +31,14 @@ export function AppSidebar() {
   );
 }
 
-function NavigationSection({ title, items }: { title: string; items: NavigationItem[] }) {
+type NavigationSectionProps = { title: string; items: NavigationItem[]; workspaceId: string };
+
+function NavigationSection({ title, items, workspaceId }: NavigationSectionProps) {
   return (
     <SidebarSection title={title}>
-      {items.map(({ path, label, icon: Icon }) => (
-        <SidebarItem key={path} asChild>
-          <Link to={path} activeOptions={{ exact: true }}>
+      {items.map(({ to, label, icon: Icon }) => (
+        <SidebarItem key={to} asChild>
+          <Link to={to} params={{ workspaceId }} activeOptions={{ exact: true, includeSearch: false }}>
             <Icon aria-hidden />
             {label}
           </Link>

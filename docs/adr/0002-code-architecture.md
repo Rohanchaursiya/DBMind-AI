@@ -53,8 +53,10 @@ ai.dbmind.api.<module>/
   `/api/v1/auth`. Reusing a rotated refresh token revokes its whole family. CSRF uses the
   double-submit cookie (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). Code reads the signed-in user
   through `CurrentUser`, never through Spring Security directly.
-- **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`; another tenant's
-  resource returns 404, never 403.
+- **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`. Every use case that
+  touches workspace data starts with `WorkspaceAccess.require(workspaceId, minimumRole)` (from the
+  workspace module's `api` package): non-members get 404, never 403; members with a weaker role
+  get 403 `workspace.forbidden`. Roles: OWNER > ADMIN > MEMBER > VIEWER.
 
 ### Frontend: three layers, component-based
 
@@ -69,6 +71,9 @@ apps/web/src/shared/      api client, error handling, test utilities
   A feature is imported only through its `index.ts`. Enforced by `eslint-plugin-boundaries`.
 - **Presentational vs container.** Components render props; data comes from hooks; containers
   and pages wire the two. Async views handle loading, error, empty and data states.
+- **Workspace in the URL.** App pages live under `/w/$workspaceId/...`, so links and reloads keep
+  the workspace. `/` opens the last used workspace. Sidebar entries carry their full typed route
+  path, so every link is checked by the compiler.
 - **Server state** only in TanStack Query, with a query-key factory per feature. URL state in the
   router. No global store until there is a real need.
 - **Errors.** Every failed call is an `ApiError` with the server's `code`. Queries render

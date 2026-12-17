@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { fixtures, problem, signedIn } from "@/shared/test/handlers";
+import { fixtures, inWorkspace, problem, signedIn } from "@/shared/test/handlers";
 import { renderAppAt } from "@/shared/test/render-app";
 import { server } from "@/shared/test/server";
 
@@ -22,12 +22,12 @@ describe("sign in", () => {
         return HttpResponse.json(fixtures.user);
       }),
     );
-    const { router } = renderAppAt("/login?redirect=%2Fschema");
+    const { router } = renderAppAt(`/login?redirect=${encodeURIComponent(inWorkspace("/schema"))}`);
 
     await signIn();
 
     expect(await screen.findByRole("heading", { name: "Schema Explorer" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/schema");
+    expect(router.state.location.pathname).toBe(inWorkspace("/schema"));
   });
 
   it("ignores redirects to other sites", async () => {
@@ -41,8 +41,9 @@ describe("sign in", () => {
 
     await signIn();
 
+    // "/" then opens the user's workspace: never the other site.
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/");
+      expect(router.state.location.pathname).toBe(inWorkspace());
     });
   });
 
@@ -78,7 +79,7 @@ describe("sign in", () => {
     const { router } = renderAppAt("/login");
 
     await screen.findByRole("heading", { name: "Overview" });
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe(inWorkspace());
   });
 });
 
