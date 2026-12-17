@@ -10,7 +10,10 @@ RUN --mount=type=cache,target=/home/gradle/.gradle \
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --uid 10001 dbmind
+RUN useradd --system --uid 10001 dbmind \
+    && mkdir -p /var/lib/dbmind && chown dbmind /var/lib/dbmind
+# Holds the credential keyset in development (a named volume inherits this ownership).
+VOLUME /var/lib/dbmind
 COPY --from=build /src/apps/api/build/libs/*.jar app.jar
 USER dbmind
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

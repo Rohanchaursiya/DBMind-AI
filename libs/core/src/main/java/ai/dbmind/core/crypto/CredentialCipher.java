@@ -37,8 +37,12 @@ public final class CredentialCipher {
     }
 
     public static CredentialCipher fromKeysetFile(Path path) throws IOException, GeneralSecurityException {
-        String json = Files.readString(path, StandardCharsets.UTF_8);
-        return new CredentialCipher(TinkJsonProtoKeysetFormat.parseKeyset(json, RegistryConfiguration.get(), InsecureSecretKeyAccess.get()));
+        return fromKeysetJson(Files.readString(path, StandardCharsets.UTF_8));
+    }
+
+    public static CredentialCipher fromKeysetJson(String json) throws GeneralSecurityException {
+        return new CredentialCipher(
+                TinkJsonProtoKeysetFormat.parseKeyset(json, RegistryConfiguration.get(), InsecureSecretKeyAccess.get()));
     }
 
     /** Creates a fresh keyset for local development. */

@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, createRoute, Outlet } from "@tanstack/react-router";
+import { z } from "zod";
 import { AppShell } from "../layout/AppShell";
 import { AuthLayout } from "../layout/AuthLayout";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -21,10 +22,14 @@ export const indexRoute = createRoute({
   beforeLoad: (args) => openPreferredWorkspace(args),
 });
 
-/** Everything inside a workspace (sidebar + top bar). The workspace id is part of every URL. */
+/**
+ * Everything inside a workspace (sidebar + top bar). The workspace id is part of every URL, and the
+ * selected database travels along as `?db=`, so each module shows the same database.
+ */
 export const workspaceLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/w/$workspaceId",
+  validateSearch: z.object({ db: z.string().optional() }),
   beforeLoad: (args) => requireWorkspace(args),
   component: AppShell,
 });

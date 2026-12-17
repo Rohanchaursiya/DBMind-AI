@@ -1,13 +1,14 @@
-import { Badge } from "@dbmind/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { AccountMenu } from "@/features/auth";
-import { CurrentWorkspaceSwitcher } from "@/features/workspaces";
+import { CurrentDatabaseSelector } from "@/features/connections";
+import { CurrentWorkspaceSwitcher, useCanManageWorkspace } from "@/features/workspaces";
 import { workspaceLayoutRoute } from "../routes/root";
 
-/** The database and date-range selectors arrive with the connections feature. */
 export function TopBar() {
   const navigate = useNavigate();
   const { workspaceId } = workspaceLayoutRoute.useParams();
+  const { db } = workspaceLayoutRoute.useSearch();
+  const canManage = useCanManageWorkspace(workspaceId);
   return (
     <header className="flex h-14 items-center gap-3 border-b bg-surface px-6">
       <CurrentWorkspaceSwitcher
@@ -15,7 +16,21 @@ export function TopBar() {
         onSelect={(id) => void navigate({ to: "/w/$workspaceId", params: { workspaceId: id } })}
         onCreate={() => void navigate({ to: "/workspaces/new" })}
       />
-      <Badge>No database connected</Badge>
+      <span aria-hidden className="text-muted-foreground">
+        /
+      </span>
+      <CurrentDatabaseSelector
+        workspaceId={workspaceId}
+        selectedId={db}
+        canAdd={canManage}
+        onSelect={(connectionId) =>
+          void navigate({ to: ".", search: (prev) => ({ ...prev, db: connectionId }) })
+        }
+        onManage={() =>
+          void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId }, search: true })
+        }
+        onAdd={() => void navigate({ to: "/w/$workspaceId/connections/new", params: { workspaceId } })}
+      />
       <div className="ml-auto">
         <AccountMenu onSignedOut={() => void navigate({ to: "/login" })} />
       </div>

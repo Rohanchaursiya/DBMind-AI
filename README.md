@@ -51,6 +51,13 @@ Run `make` to list every target. Other useful ones: `make storybook` (design sys
 http://localhost:6006), `make lint`, `make test-e2e`. Emails sent in development appear in
 Mailpit at http://localhost:8025.
 
+### Connection secrets
+
+Database passwords and MongoDB connection strings are encrypted with a Tink keyset
+(`CREDENTIALS_KEYSET_PATH`). Locally the API creates one on first start (in Docker it lives in the
+`api-secrets` volume). In production, provide the keyset from a secret store and keep
+`CREDENTIALS_CREATE_IF_MISSING=false`: losing the keyset makes every stored secret unreadable.
+
 ### Sample databases
 
 `make infra-up` also starts two databases to connect to from the app, each with a read-only

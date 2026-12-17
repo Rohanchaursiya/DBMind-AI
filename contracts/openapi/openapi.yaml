@@ -20,6 +20,8 @@ tags:
     description: The signed-in user
   - name: workspaces
     description: Workspaces the signed-in user belongs to
+  - name: connections
+    description: Read-only connections to customer databases, scoped to a workspace
 
 paths:
   /api/v1/meta:
@@ -310,6 +312,99 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /api/v1/workspaces/{workspaceId}/connections:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    get:
+      tags: [connections]
+      operationId: listConnections
+      summary: The workspace's database connections, by name
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionList"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [connections]
+      operationId: createConnection
+      summary: Add a database connection (admin or owner)
+      description: >
+        The password or connection string is encrypted at rest and never returned.
+        Errors: `connection.name_taken` (409), `connection.secret_required` (422),
+        `connection.invalid_connection_string` (422).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionInput"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [connections]
+      operationId: getConnection
+      summary: One connection, without its secret
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [connections]
+      operationId: updateConnection
+      summary: Replace a connection's settings (admin or owner)
+      description: >
+        Leave the password (Postgres) or connection string (MongoDB) out to keep the current one.
+        The database type cannot change. Changing how to connect resets the status to PENDING.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [connections]
+      operationId: deleteConnection
+      summary: Delete a connection and everything collected from it (admin or owner)
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     sessionCookie:
@@ -324,6 +419,13 @@ components:
         type: string
 
   parameters:
+    ConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     WorkspaceId:
       name: workspaceId
       in: path
@@ -534,6 +636,152 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+
+    Environment:
+      type: string
+      enum: [PRODUCTION, STAGING, DEVELOPMENT, TEST]
+
+    ConnectionStatus:
+      type: string
+      description: "PENDING until the connection is first tested (next release); then CONNECTED or FAILED."
+      enum: [PENDING, CONNECTED, FAILED, DISCONNECTED]
+
+    ConnectionInput:
+      type: object
+      required: [name, environment, settings]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        environment:
+          $ref: "#/components/schemas/Environment"
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+        settings:
+          $ref: "#/components/schemas/ConnectionSettings"
+
+    ConnectionSettings:
+      description: How to reach the database. The `type` field selects the variant.
+      oneOf:
+        - $ref: "#/components/schemas/PostgresSettings"
+        - $ref: "#/components/schemas/MongoSettings"
+      discriminator:
+        propertyName: type
+        mapping:
+          POSTGRESQL: "#/components/schemas/PostgresSettings"
+          MONGODB: "#/components/schemas/MongoSettings"
+
+    PostgresSettings:
+      type: object
+      required: [type, host, port, databaseName, username]
+      properties:
+        type:
+          type: string
+        host:
+          type: string
+          minLength: 1
+          maxLength: 255
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        databaseName:
+          type: string
+          minLength: 1
+          maxLength: 63
+        username:
+          type: string
+          minLength: 1
+          maxLength: 63
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+          writeOnly: true
+          description: Required when creating; leave out on update to keep the current one.
+        tls:
+          type: boolean
+          default: true
+
+    MongoSettings:
+      type: object
+      required: [type, databaseName]
+      properties:
+        type:
+          type: string
+        connectionString:
+          type: string
+          format: password
+          maxLength: 4096
+          writeOnly: true
+          description: >
+            `mongodb://` or `mongodb+srv://` URI, credentials included. Required when creating;
+            leave out on update to keep the current one.
+        databaseName:
+          type: string
+          minLength: 1
+          maxLength: 63
+
+    Connection:
+      type: object
+      required: [id, name, type, environment, status, tags, endpoint, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/DatabaseType"
+        environment:
+          $ref: "#/components/schemas/Environment"
+        status:
+          $ref: "#/components/schemas/ConnectionStatus"
+        tags:
+          type: array
+          items:
+            type: string
+        endpoint:
+          $ref: "#/components/schemas/ConnectionEndpoint"
+        lastCheckedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ConnectionEndpoint:
+      type: object
+      description: Where the connection points, without secrets. For MongoDB, taken from the connection string.
+      required: [databaseName, tls]
+      properties:
+        hosts:
+          type: string
+          description: "host:port, or the hosts in a MongoDB connection string"
+        databaseName:
+          type: string
+        username:
+          type: string
+        tls:
+          type: boolean
+
+    ConnectionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Connection"
 
     PageInfo:
       type: object

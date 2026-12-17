@@ -36,6 +36,10 @@ spring:
       republish-outstanding-events-on-restart: true
 
 dbmind:
+  credentials:
+    keyset-path: ${CREDENTIALS_KEYSET_PATH:./.local/credentials-keyset.json}
+    # Development convenience; production provides the keyset and leaves this false.
+    create-if-missing: ${CREDENTIALS_CREATE_IF_MISSING:false}
   mail:
     from: "DBMind AI <no-reply@dbmind.local>"
   auth:

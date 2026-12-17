@@ -7,7 +7,7 @@ test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
 const PASSWORD = "correct horse battery";
 
-test("a new user signs up, confirms, creates a workspace, signs out and resets their password", async ({
+test("a new user signs up, confirms, creates a workspace, connects a database, signs out and resets their password", async ({
   page,
 }) => {
   const email = `e2e-${String(Date.now())}@example.com`;
@@ -44,6 +44,18 @@ test("a new user signs up, confirms, creates a workspace, signs out and resets t
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Switch workspace" })).toHaveText("E2E Payments");
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]+$/);
+
+  // Connect the sample database (stored now, tested in a later release)
+  await page.getByRole("button", { name: "Connect a database" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Sample shop");
+  await page.getByLabel("Host").fill("sample-postgres");
+  await page.getByLabel("Database", { exact: true }).fill("shop");
+  await page.getByLabel("Username").fill("dbmind_reader");
+  await page.getByLabel("Password").fill("reader");
+  await page.getByLabel("Require TLS").uncheck();
+  await page.getByRole("button", { name: "Add connection" }).click();
+  await expect(page.getByRole("link", { name: "Sample shop" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select database" })).toContainText("Sample shop");
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 
   // The session survives a reload (cookies, not memory)

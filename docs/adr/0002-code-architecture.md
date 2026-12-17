@@ -53,6 +53,9 @@ ai.dbmind.api.<module>/
   `/api/v1/auth`. Reusing a rotated refresh token revokes its whole family. CSRF uses the
   double-submit cookie (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). Code reads the signed-in user
   through `CurrentUser`, never through Spring Security directly.
+- **Secrets.** Connection secrets are sealed by the `CredentialVault` port (Tink AES-256-GCM, with
+  the connection id as associated data) and never appear in responses, logs or audit metadata.
+  Records that hold secrets override `toString()` to redact them.
 - **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`. Every use case that
   touches workspace data starts with `WorkspaceAccess.require(workspaceId, minimumRole)` (from the
   workspace module's `api` package): non-members get 404, never 403; members with a weaker role

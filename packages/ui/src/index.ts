@@ -5,6 +5,7 @@ export { Avatar } from "./primitives/Avatar";
 export { Badge, type BadgeProps } from "./primitives/Badge";
 export { Button, type ButtonProps } from "./primitives/Button";
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./primitives/Card";
+export { Checkbox } from "./primitives/Checkbox";
 export {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,8 +16,10 @@ export {
 } from "./primitives/DropdownMenu";
 export { Input, type InputProps } from "./primitives/Input";
 export { Label, type LabelProps } from "./primitives/Label";
+export { Select, type SelectProps } from "./primitives/Select";
 export { Skeleton } from "./primitives/Skeleton";
 export { Spinner } from "./primitives/Spinner";
+export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./primitives/Table";
 export { toast, Toaster } from "./primitives/Toaster";
 
 export { Alert } from "./patterns/Alert";

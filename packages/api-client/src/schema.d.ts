@@ -237,6 +237,54 @@ export interface paths {
         patch: operations["updateWorkspace"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The workspace's database connections, by name */
+        get: operations["listConnections"];
+        put?: never;
+        /**
+         * Add a database connection (admin or owner)
+         * @description The password or connection string is encrypted at rest and never returned. Errors: `connection.name_taken` (409), `connection.secret_required` (422), `connection.invalid_connection_string` (422).
+         */
+        post: operations["createConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** One connection, without its secret */
+        get: operations["getConnection"];
+        /**
+         * Replace a connection's settings (admin or owner)
+         * @description Leave the password (Postgres) or connection string (MongoDB) out to keep the current one. The database type cannot change. Changing how to connect resets the status to PENDING.
+         */
+        put: operations["updateConnection"];
+        post?: never;
+        /** Delete a connection and everything collected from it (admin or owner) */
+        delete: operations["deleteConnection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -319,6 +367,79 @@ export interface components {
         WorkspaceInput: {
             name: string;
         };
+        /** @enum {string} */
+        Environment: "PRODUCTION" | "STAGING" | "DEVELOPMENT" | "TEST";
+        /**
+         * @description PENDING until the connection is first tested (next release); then CONNECTED or FAILED.
+         * @enum {string}
+         */
+        ConnectionStatus: "PENDING" | "CONNECTED" | "FAILED" | "DISCONNECTED";
+        ConnectionInput: {
+            name: string;
+            environment: components["schemas"]["Environment"];
+            tags?: string[];
+            settings: components["schemas"]["ConnectionSettings"];
+        };
+        /** @description How to reach the database. The `type` field selects the variant. */
+        ConnectionSettings: components["schemas"]["PostgresSettings"] | components["schemas"]["MongoSettings"];
+        PostgresSettings: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "POSTGRESQL";
+            host: string;
+            port: number;
+            databaseName: string;
+            username: string;
+            /**
+             * Format: password
+             * @description Required when creating; leave out on update to keep the current one.
+             */
+            password?: string;
+            /** @default true */
+            tls: boolean;
+        };
+        MongoSettings: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "MONGODB";
+            /**
+             * Format: password
+             * @description `mongodb://` or `mongodb+srv://` URI, credentials included. Required when creating; leave out on update to keep the current one.
+             */
+            connectionString?: string;
+            databaseName: string;
+        };
+        Connection: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            type: components["schemas"]["DatabaseType"];
+            environment: components["schemas"]["Environment"];
+            status: components["schemas"]["ConnectionStatus"];
+            tags: string[];
+            endpoint: components["schemas"]["ConnectionEndpoint"];
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description Where the connection points, without secrets. For MongoDB, taken from the connection string. */
+        ConnectionEndpoint: {
+            /** @description host:port, or the hosts in a MongoDB connection string */
+            hosts?: string;
+            databaseName: string;
+            username?: string;
+            tls: boolean;
+        };
+        ConnectionList: {
+            items: components["schemas"]["Connection"][];
+        };
         /** @description Cursor pagination metadata, embedded in every paged response. */
         PageInfo: {
             /** @description Pass as `cursor` to get the next page. Absent on the last page. */
@@ -337,6 +458,7 @@ export interface components {
         };
     };
     parameters: {
+        ConnectionId: string;
         WorkspaceId: string;
         RefreshCookie: string;
         /** @description Page size (1-100, default 25). */
@@ -702,6 +824,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Workspace"];
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionList"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connection"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connection"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connection"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };
