@@ -62,6 +62,9 @@ export const signedIn = [
   http.get("*/api/v1/workspaces/:workspaceId/connections/:connectionId/discoveries", () =>
     HttpResponse.json({ items: [] }),
   ),
+  http.get("*/api/v1/workspaces/:workspaceId/connections/:connectionId/schema", ({ params }) =>
+    HttpResponse.json({ connectionId: params.connectionId }),
+  ),
 ];
 
 export function problem(

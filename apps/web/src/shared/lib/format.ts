@@ -19,3 +19,8 @@ export function formatRelativeTime(iso: string, now: Date = new Date()): string 
   }
   return relative.format(0, "second");
 }
+
+/** "1 entity", "3 entities": English plurals for counts shown in sentences. */
+export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+  return `${String(count)} ${count === 1 ? singular : plural}`;
+}

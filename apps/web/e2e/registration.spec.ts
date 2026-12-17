@@ -7,7 +7,7 @@ test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
 const PASSWORD = "correct horse battery";
 
-test("a new user signs up, confirms, creates a workspace, connects, tests and discovers Postgres and MongoDB, signs out and resets their password", async ({
+test("a new user signs up, confirms, creates a workspace, connects, tests and discovers and explores Postgres and MongoDB, signs out and resets their password", async ({
   page,
 }) => {
   const email = `e2e-${String(Date.now())}@example.com`;
@@ -83,6 +83,32 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   await expect(page.getByText("Found 2 tables, views and collections.", { exact: false })).toBeVisible({
     timeout: 30_000,
   });
+
+  // Schema Explorer: the Postgres diagram with its foreign keys
+  await page.getByRole("button", { name: "Select database" }).click();
+  await page.getByRole("menuitem", { name: /Sample shop/ }).click();
+  await page.getByRole("link", { name: "Schema Explorer" }).click();
+  await expect(page.getByTestId("entity-node-orders")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("entity-node-order_items")).toBeVisible();
+  await expect(page.locator(".edge-confirmed")).toHaveCount(3); // orders->customers, order_items->orders/products
+  await page
+    .getByRole("list", { name: "Entities" })
+    .getByRole("button", { name: /^orders/ })
+    .click();
+  const details = page.getByRole("region", { name: "Details of orders" });
+  await expect(details.getByText("customer_id").first()).toBeVisible();
+  await expect(details.getByText("foreign key").first()).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: "PNG image" }).click();
+  expect((await download).suggestedFilename()).toBe("Sample shop-diagram.png");
+
+  // ...and the MongoDB diagram, where the reference is inferred and drawn dashed
+  await page.getByRole("button", { name: "Select database" }).click();
+  await page.getByRole("menuitem", { name: /Sample events/ }).click();
+  await expect(page.getByTestId("entity-node-users")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".edge-inferred")).toHaveCount(1);
+  await expect(page.getByText("inferred · 100%")).toBeVisible();
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 
   // The session survives a reload (cookies, not memory)

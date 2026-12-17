@@ -24,6 +24,8 @@ tags:
     description: Read-only connections to customer databases, scoped to a workspace
   - name: discovery
     description: Reading a connected database's structure, in the background
+  - name: schema
+    description: The latest discovered structure of a connection, for exploring
 
 paths:
   /api/v1/meta:
@@ -516,6 +518,97 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [schema]
+      operationId: getSchemaSummary
+      summary: The latest snapshot of the connection's structure, if any
+      responses:
+        "200":
+          description: OK; `snapshot` is absent until the first discovery succeeds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchemaSummary"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/entities:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [schema]
+      operationId: listSchemaEntities
+      summary: Tables, views and collections of the latest snapshot, by schema and name
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive part of the entity name.
+          schema:
+            type: string
+            maxLength: 100
+        - name: kind
+          in: query
+          schema:
+            $ref: "#/components/schemas/EntityKind"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchemaEntityPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/entities/{entityId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+      - name: entityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [schema]
+      operationId: getSchemaEntity
+      summary: One entity with its fields, indexes and relationships in both directions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchemaEntityDetail"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/graph:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [schema]
+      operationId: getSchemaGraph
+      summary: Entities and relationships for the diagram (at most 1,000 entities)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchemaGraph"
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     sessionCookie:
@@ -995,6 +1088,251 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DiscoveryRun"
+
+    EntityKind:
+      type: string
+      enum: [TABLE, PARTITIONED_TABLE, VIEW, MATERIALIZED_VIEW, FOREIGN_TABLE, COLLECTION]
+
+    RelationshipOrigin:
+      type: string
+      description: CONFIRMED is declared by the database (a foreign key); INFERRED was guessed from data.
+      enum: [CONFIRMED, INFERRED]
+
+    SchemaSummary:
+      type: object
+      required: [connectionId]
+      properties:
+        connectionId:
+          type: string
+          format: uuid
+        snapshot:
+          $ref: "#/components/schemas/SnapshotInfo"
+
+    SnapshotInfo:
+      type: object
+      required: [id, discoveredAt, entityCount, relationshipCount, truncated]
+      properties:
+        id:
+          type: string
+          format: uuid
+        discoveredAt:
+          type: string
+          format: date-time
+        entityCount:
+          type: integer
+        relationshipCount:
+          type: integer
+        truncated:
+          type: boolean
+          description: The database had more entities than discovery reads; some are missing.
+
+    SchemaEntitySummary:
+      type: object
+      required: [id, schema, name, kind, fieldCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        schema:
+          type: string
+          description: Schema (PostgreSQL) or database (MongoDB).
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/EntityKind"
+        estimatedRows:
+          type: integer
+          format: int64
+          description: An estimate from the database's statistics, not a count.
+        sizeBytes:
+          type: integer
+          format: int64
+        fieldCount:
+          type: integer
+        comment:
+          type: string
+
+    SchemaEntityPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/SchemaEntitySummary"
+
+    SchemaFieldInfo:
+      type: object
+      required: [name, dataType, nullable, primaryKey, observedTypes]
+      properties:
+        name:
+          type: string
+        dataType:
+          type: string
+        nullable:
+          type: boolean
+        primaryKey:
+          type: boolean
+        defaultValue:
+          type: string
+        comment:
+          type: string
+        observedTypes:
+          type: array
+          description: Documents only. More than one entry means the field's type is inconsistent.
+          items:
+            type: string
+        frequency:
+          type: number
+          description: Documents only. Share of sampled documents containing the field (0-1).
+
+    SchemaIndexInfo:
+      type: object
+      required: [name, fields, unique, primary]
+      properties:
+        name:
+          type: string
+        fields:
+          type: array
+          items:
+            type: string
+        unique:
+          type: boolean
+        primary:
+          type: boolean
+        method:
+          type: string
+        definition:
+          type: string
+
+    EntityRefInfo:
+      type: object
+      required: [id, schema, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        schema:
+          type: string
+        name:
+          type: string
+
+    SchemaRelationshipInfo:
+      type: object
+      required: [id, fromFields, other, otherFields, origin]
+      description: Seen from the entity being shown; `other` is the entity on the far side.
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromFields:
+          type: array
+          items:
+            type: string
+        other:
+          $ref: "#/components/schemas/EntityRefInfo"
+        otherFields:
+          type: array
+          items:
+            type: string
+        origin:
+          $ref: "#/components/schemas/RelationshipOrigin"
+        name:
+          type: string
+        confidence:
+          type: number
+
+    SchemaEntityDetail:
+      allOf:
+        - $ref: "#/components/schemas/SchemaEntitySummary"
+        - type: object
+          required: [fields, indexes, references, referencedBy]
+          properties:
+            fields:
+              type: array
+              items:
+                $ref: "#/components/schemas/SchemaFieldInfo"
+            indexes:
+              type: array
+              items:
+                $ref: "#/components/schemas/SchemaIndexInfo"
+            references:
+              type: array
+              description: This entity's fields that point at other entities.
+              items:
+                $ref: "#/components/schemas/SchemaRelationshipInfo"
+            referencedBy:
+              type: array
+              description: Other entities' fields that point at this one.
+              items:
+                $ref: "#/components/schemas/SchemaRelationshipInfo"
+
+    GraphNode:
+      type: object
+      required: [id, schema, name, kind, fieldCount, keyFields]
+      properties:
+        id:
+          type: string
+          format: uuid
+        schema:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/EntityKind"
+        fieldCount:
+          type: integer
+        keyFields:
+          type: array
+          description: Primary-key and relationship fields, shown on the collapsed node.
+          items:
+            type: string
+
+    GraphEdge:
+      type: object
+      required: [id, source, target, sourceFields, targetFields, origin]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          format: uuid
+        target:
+          type: string
+          format: uuid
+        sourceFields:
+          type: array
+          items:
+            type: string
+        targetFields:
+          type: array
+          items:
+            type: string
+        origin:
+          $ref: "#/components/schemas/RelationshipOrigin"
+        name:
+          type: string
+        confidence:
+          type: number
+
+    SchemaGraph:
+      type: object
+      required: [nodes, edges, truncated]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+        truncated:
+          type: boolean
+          description: More than 1,000 entities; the diagram shows the first 1,000 by schema and name.
 
     ConnectionList:
       type: object

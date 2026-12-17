@@ -372,6 +372,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** The latest snapshot of the connection's structure, if any */
+        get: operations["getSchemaSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** Tables, views and collections of the latest snapshot, by schema and name */
+        get: operations["listSchemaEntities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/entities/{entityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        /** One entity with its fields, indexes and relationships in both directions */
+        get: operations["getSchemaEntity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** Entities and relationships for the diagram (at most 1,000 entities) */
+        get: operations["getSchemaGraph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -581,6 +662,122 @@ export interface components {
         };
         DiscoveryRunList: {
             items: components["schemas"]["DiscoveryRun"][];
+        };
+        /** @enum {string} */
+        EntityKind: "TABLE" | "PARTITIONED_TABLE" | "VIEW" | "MATERIALIZED_VIEW" | "FOREIGN_TABLE" | "COLLECTION";
+        /**
+         * @description CONFIRMED is declared by the database (a foreign key); INFERRED was guessed from data.
+         * @enum {string}
+         */
+        RelationshipOrigin: "CONFIRMED" | "INFERRED";
+        SchemaSummary: {
+            /** Format: uuid */
+            connectionId: string;
+            snapshot?: components["schemas"]["SnapshotInfo"];
+        };
+        SnapshotInfo: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            discoveredAt: string;
+            entityCount: number;
+            relationshipCount: number;
+            /** @description The database had more entities than discovery reads; some are missing. */
+            truncated: boolean;
+        };
+        SchemaEntitySummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description Schema (PostgreSQL) or database (MongoDB). */
+            schema: string;
+            name: string;
+            kind: components["schemas"]["EntityKind"];
+            /**
+             * Format: int64
+             * @description An estimate from the database's statistics, not a count.
+             */
+            estimatedRows?: number;
+            /** Format: int64 */
+            sizeBytes?: number;
+            fieldCount: number;
+            comment?: string;
+        };
+        SchemaEntityPage: components["schemas"]["PageInfo"] & {
+            items: components["schemas"]["SchemaEntitySummary"][];
+        };
+        SchemaFieldInfo: {
+            name: string;
+            dataType: string;
+            nullable: boolean;
+            primaryKey: boolean;
+            defaultValue?: string;
+            comment?: string;
+            /** @description Documents only. More than one entry means the field's type is inconsistent. */
+            observedTypes: string[];
+            /** @description Documents only. Share of sampled documents containing the field (0-1). */
+            frequency?: number;
+        };
+        SchemaIndexInfo: {
+            name: string;
+            fields: string[];
+            unique: boolean;
+            primary: boolean;
+            method?: string;
+            definition?: string;
+        };
+        EntityRefInfo: {
+            /** Format: uuid */
+            id: string;
+            schema: string;
+            name: string;
+        };
+        /** @description Seen from the entity being shown; `other` is the entity on the far side. */
+        SchemaRelationshipInfo: {
+            /** Format: uuid */
+            id: string;
+            fromFields: string[];
+            other: components["schemas"]["EntityRefInfo"];
+            otherFields: string[];
+            origin: components["schemas"]["RelationshipOrigin"];
+            name?: string;
+            confidence?: number;
+        };
+        SchemaEntityDetail: components["schemas"]["SchemaEntitySummary"] & {
+            fields: components["schemas"]["SchemaFieldInfo"][];
+            indexes: components["schemas"]["SchemaIndexInfo"][];
+            /** @description This entity's fields that point at other entities. */
+            references: components["schemas"]["SchemaRelationshipInfo"][];
+            /** @description Other entities' fields that point at this one. */
+            referencedBy: components["schemas"]["SchemaRelationshipInfo"][];
+        };
+        GraphNode: {
+            /** Format: uuid */
+            id: string;
+            schema: string;
+            name: string;
+            kind: components["schemas"]["EntityKind"];
+            fieldCount: number;
+            /** @description Primary-key and relationship fields, shown on the collapsed node. */
+            keyFields: string[];
+        };
+        GraphEdge: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            source: string;
+            /** Format: uuid */
+            target: string;
+            sourceFields: string[];
+            targetFields: string[];
+            origin: components["schemas"]["RelationshipOrigin"];
+            name?: string;
+            confidence?: number;
+        };
+        SchemaGraph: {
+            nodes: components["schemas"]["GraphNode"][];
+            edges: components["schemas"]["GraphEdge"][];
+            /** @description More than 1,000 entities; the diagram shows the first 1,000 by schema and name. */
+            truncated: boolean;
         };
         ConnectionList: {
             items: components["schemas"]["Connection"][];
@@ -1221,6 +1418,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoveryRun"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSchemaSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK; `snapshot` is absent until the first discovery succeeds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaSummary"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSchemaEntities: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive part of the entity name. */
+                search?: string;
+                kind?: components["schemas"]["EntityKind"];
+                /** @description Page size (1-100, default 25). */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `nextCursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaEntityPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSchemaEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaEntityDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSchemaGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaGraph"];
                 };
             };
             default: components["responses"]["Problem"];
