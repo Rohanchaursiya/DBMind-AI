@@ -56,6 +56,12 @@ ai.dbmind.api.<module>/
 - **Secrets.** Connection secrets are sealed by the `CredentialVault` port (Tink AES-256-GCM, with
   the connection id as associated data) and never appear in responses, logs or audit metadata.
   Records that hold secrets override `toString()` to redact them.
+- **Outbound connections (SSRF).** Users choose the hosts the API connects to. Every host (each
+  MongoDB host, and the targets of `mongodb+srv` records) is resolved and checked by `HostPolicy`
+  first: link-local (cloud metadata), multicast and reserved addresses are always refused; loopback
+  and private networks only with `CONNECTIONS_ALLOW_PRIVATE_NETWORKS=true` (development,
+  self-hosting). Drivers resolve names again when connecting, so production also blocks these ranges
+  with network egress rules. A stored secret is only reused for the server it was saved for.
 - **Tenancy.** Tenant-scoped URLs are `/api/v1/workspaces/{workspaceId}/...`. Every use case that
   touches workspace data starts with `WorkspaceAccess.require(workspaceId, minimumRole)` (from the
   workspace module's `api` package): non-members get 404, never 403; members with a weaker role

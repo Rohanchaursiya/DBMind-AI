@@ -1,6 +1,7 @@
 package ai.dbmind.api.connection.domain;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -17,11 +18,13 @@ public final class DatabaseConnection {
     private SealedSecret secret;
     private ConnectionStatus status;
     private Instant lastCheckedAt;
+    private String serverVersion;
+    private List<String> capabilities;
+    private String lastError;
     private Instant updatedAt;
 
     private DatabaseConnection(UUID id, UUID workspaceId, ConnectionName name, Environment environment, Tags tags,
-            Endpoint endpoint, SealedSecret secret, ConnectionStatus status, Instant lastCheckedAt, Instant createdAt,
-            Instant updatedAt) {
+            Endpoint endpoint, SealedSecret secret, TestState testState, Instant createdAt, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.workspaceId = Objects.requireNonNull(workspaceId, "workspaceId");
         this.name = Objects.requireNonNull(name, "name");
@@ -29,8 +32,11 @@ public final class DatabaseConnection {
         this.tags = Objects.requireNonNull(tags, "tags");
         this.endpoint = Objects.requireNonNull(endpoint, "endpoint");
         this.secret = Objects.requireNonNull(secret, "secret");
-        this.status = Objects.requireNonNull(status, "status");
-        this.lastCheckedAt = lastCheckedAt;
+        this.status = Objects.requireNonNull(testState.status(), "status");
+        this.lastCheckedAt = testState.lastCheckedAt();
+        this.serverVersion = testState.serverVersion();
+        this.capabilities = List.copyOf(testState.capabilities());
+        this.lastError = testState.lastError();
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
     }
@@ -38,14 +44,14 @@ public final class DatabaseConnection {
     public static DatabaseConnection create(UUID id, UUID workspaceId, ConnectionName name, Environment environment,
             Tags tags, Endpoint endpoint, SealedSecret secret, Instant now) {
         return new DatabaseConnection(id, workspaceId, name, environment, tags, endpoint, secret,
-                ConnectionStatus.PENDING, null, now, now);
+                TestState.UNTESTED, now, now);
     }
 
     public static DatabaseConnection restore(UUID id, UUID workspaceId, ConnectionName name, Environment environment,
-            Tags tags, Endpoint endpoint, SealedSecret secret, ConnectionStatus status, Instant lastCheckedAt,
-            Instant createdAt, Instant updatedAt) {
-        return new DatabaseConnection(id, workspaceId, name, environment, tags, endpoint, secret, status,
-                lastCheckedAt, createdAt, updatedAt);
+            Tags tags, Endpoint endpoint, SealedSecret secret, TestState testState, Instant createdAt,
+            Instant updatedAt) {
+        return new DatabaseConnection(id, workspaceId, name, environment, tags, endpoint, secret, testState,
+                createdAt, updatedAt);
     }
 
     /** Name, environment and tags: labels only, the connection itself is unchanged. */
@@ -70,11 +76,57 @@ public final class DatabaseConnection {
         if (changed) {
             this.endpoint = newEndpoint;
             this.secret = newSecret;
-            this.status = ConnectionStatus.PENDING;
-            this.lastCheckedAt = null;
+            applyTestState(TestState.UNTESTED);
             this.updatedAt = now;
         }
         return changed;
+    }
+
+    /**
+     * Records a test. Success stores what the server is and allows; failure stores why, and drops
+     * capabilities that can no longer be relied on.
+     */
+    public void recordTest(TestOutcome outcome) {
+        applyTestState(outcome.ok()
+                ? new TestState(ConnectionStatus.CONNECTED, outcome.checkedAt(), outcome.serverVersion(),
+                        outcome.capabilities(), null)
+                : new TestState(ConnectionStatus.FAILED, outcome.checkedAt(), serverVersion, List.of(),
+                        outcome.error()));
+    }
+
+    private void applyTestState(TestState state) {
+        this.status = state.status();
+        this.lastCheckedAt = state.lastCheckedAt();
+        this.serverVersion = state.serverVersion();
+        this.capabilities = List.copyOf(state.capabilities());
+        this.lastError = state.lastError();
+    }
+
+    public String serverVersion() {
+        return serverVersion;
+    }
+
+    public List<String> capabilities() {
+        return capabilities;
+    }
+
+    public String lastError() {
+        return lastError;
+    }
+
+    public TestState testState() {
+        return new TestState(status, lastCheckedAt, serverVersion, capabilities, lastError);
+    }
+
+    /** The connection's latest test, as stored. */
+    public record TestState(ConnectionStatus status, Instant lastCheckedAt, String serverVersion,
+            List<String> capabilities, String lastError) {
+
+        public static final TestState UNTESTED = new TestState(ConnectionStatus.PENDING, null, null, List.of(), null);
+
+        public TestState {
+            capabilities = List.copyOf(capabilities);
+        }
     }
 
     public UUID id() {

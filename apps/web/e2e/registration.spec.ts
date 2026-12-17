@@ -7,7 +7,7 @@ test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
 const PASSWORD = "correct horse battery";
 
-test("a new user signs up, confirms, creates a workspace, connects a database, signs out and resets their password", async ({
+test("a new user signs up, confirms, creates a workspace, connects and tests a database, signs out and resets their password", async ({
   page,
 }) => {
   const email = `e2e-${String(Date.now())}@example.com`;
@@ -56,6 +56,12 @@ test("a new user signs up, confirms, creates a workspace, connects a database, s
   await page.getByRole("button", { name: "Add connection" }).click();
   await expect(page.getByRole("link", { name: "Sample shop" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Select database" })).toContainText("Sample shop");
+
+  // Test it for real: the API connects to the sample database with the read-only account
+  await page.getByRole("link", { name: "Sample shop" }).click();
+  await page.getByRole("button", { name: "Test now" }).click();
+  await expect(page.getByText(/Connected to version 17/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("list", { name: "What DBMind can do" })).toContainText("Read query statistics");
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 
   // The session survives a reload (cookies, not memory)

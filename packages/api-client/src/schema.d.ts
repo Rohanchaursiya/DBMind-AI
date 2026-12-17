@@ -260,6 +260,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/connections/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try connection settings before saving them (admin or owner)
+         * @description A database that refuses the connection is a normal result (`ok: false`), not an HTTP error. Errors: `connection.host_not_allowed` (422) for hosts on blocked networks, `connection.too_many_tests` (429) when the test capacity is in use.
+         */
+        post: operations["testConnectionSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test a saved connection and record the result on it (member or above) */
+        post: operations["testConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/connections/{connectionId}": {
         parameters: {
             query?: never;
@@ -424,6 +466,12 @@ export interface components {
             endpoint: components["schemas"]["ConnectionEndpoint"];
             /** Format: date-time */
             lastCheckedAt?: string;
+            /** @description From the last successful test. */
+            serverVersion?: string;
+            /** @description From the last successful test. */
+            capabilities: components["schemas"]["Capability"][];
+            /** @description Why the last test failed. */
+            lastError?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -436,6 +484,30 @@ export interface components {
             databaseName: string;
             username?: string;
             tls: boolean;
+        };
+        ConnectionTestRequest: {
+            settings: components["schemas"]["ConnectionSettings"];
+            /**
+             * Format: uuid
+             * @description When editing a saved connection: its id, so an omitted password or connection string falls back to the stored one.
+             */
+            connectionId?: string;
+        };
+        /** @enum {string} */
+        Capability: "TEST_CONNECTION" | "DISCOVER_SCHEMA" | "INDEXES" | "DATABASE_STATS" | "QUERY_STATS" | "ACTIVE_CONNECTIONS" | "EXECUTION_PLAN" | "READ_ONLY_QUERY";
+        ConnectionTestResult: {
+            ok: boolean;
+            serverVersion?: string;
+            /** @description What DBMind can do with these permissions. */
+            capabilities: components["schemas"]["Capability"][];
+            /** @description Things to fix, e.g. a missing monitoring role or an account that can write. */
+            warnings: string[];
+            /** @description Why the connection failed (never contains the password). */
+            error?: string;
+            /** Format: int64 */
+            durationMs: number;
+            /** Format: date-time */
+            checkedAt: string;
         };
         ConnectionList: {
             items: components["schemas"]["Connection"][];
@@ -874,6 +946,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Connection"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    testConnectionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionTestRequest"];
+            };
+        };
+        responses: {
+            /** @description The test ran; see `ok` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestResult"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    testConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test ran; the connection's status, version and capabilities are updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestResult"];
                 };
             };
             default: components["responses"]["Problem"];

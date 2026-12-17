@@ -12,9 +12,16 @@ import {
   toast,
 } from "@dbmind/ui";
 import { errorMessage } from "@/shared/api/error-messages";
-import { useConnection, useDeleteConnection, useUpdateConnection } from "../api/connections";
+import {
+  useConnection,
+  useDeleteConnection,
+  useTestConnectionSettings,
+  useTestSavedConnection,
+  useUpdateConnection,
+} from "../api/connections";
 import { ConnectionStatusBadge } from "../components/ConnectionBadges";
 import { ConnectionForm } from "../components/ConnectionForm";
+import { LastTestCard } from "../components/LastTestCard";
 import { editDefaults } from "../model/connection-form";
 import { DATABASE_LABELS } from "../model/labels";
 
@@ -34,6 +41,8 @@ export function EditConnectionPage({
   const connection = useConnection(workspaceId, connectionId);
   const update = useUpdateConnection(workspaceId, connectionId);
   const remove = useDeleteConnection(workspaceId, connectionId);
+  const testSaved = useTestSavedConnection(workspaceId, connectionId);
+  const testSettings = useTestConnectionSettings(workspaceId);
 
   if (connection.isPending) {
     return <Skeleton className="mx-auto h-96 max-w-3xl" />;
@@ -52,6 +61,13 @@ export function EditConnectionPage({
         description={`${DATABASE_LABELS[current.type]} · ${current.endpoint.hosts ?? ""}`}
         actions={<ConnectionStatusBadge status={current.status} />}
       />
+      <LastTestCard
+        connection={current}
+        testing={testSaved.isPending}
+        onTest={() => {
+          testSaved.mutate();
+        }}
+      />
       {canManage ? (
         <>
           <Card>
@@ -62,6 +78,7 @@ export function EditConnectionPage({
                 defaultValues={editDefaults(current)}
                 submitLabel="Save changes"
                 onCancel={onDone}
+                onTest={(input) => testSettings.mutateAsync({ settings: input.settings, connectionId })}
                 onSubmit={async (input) => {
                   await update.mutateAsync(input);
                   toast.success("Connection saved.");

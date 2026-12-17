@@ -6,6 +6,9 @@ export type Connection = Schemas["Connection"];
 export type ConnectionInput = Schemas["ConnectionInput"];
 export type Environment = Schemas["Environment"];
 export type DatabaseType = Schemas["DatabaseType"];
+export type ConnectionTestResult = Schemas["ConnectionTestResult"];
+export type Capability = Schemas["Capability"];
+export type ConnectionTestRequest = Schemas["ConnectionTestRequest"];
 
 export const connectionKeys = {
   all: (workspaceId: string) => ["workspaces", workspaceId, "connections"] as const,
@@ -90,5 +93,33 @@ export function useDeleteConnection(workspaceId: string, connectionId: string) {
       queryClient.removeQueries({ queryKey: connectionKeys.detail(workspaceId, connectionId) });
       await queryClient.invalidateQueries({ queryKey: connectionKeys.list(workspaceId) });
     },
+  });
+}
+
+/** Tries form settings before saving. Failures to connect come back as a result, not an error. */
+export function useTestConnectionSettings(workspaceId: string) {
+  return useMutation({
+    mutationFn: (body: ConnectionTestRequest) =>
+      unwrap(
+        api.POST("/api/v1/workspaces/{workspaceId}/connections/test", {
+          params: { path: { workspaceId } },
+          body,
+        }),
+      ),
+    meta: { handlesError: true },
+  });
+}
+
+/** Tests a saved connection; the server stores the result, so the connection is refreshed afterwards. */
+export function useTestSavedConnection(workspaceId: string, connectionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/api/v1/workspaces/{workspaceId}/connections/{connectionId}/test", {
+          params: { path: { workspaceId, connectionId } },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: connectionKeys.all(workspaceId) }),
   });
 }

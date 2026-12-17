@@ -36,6 +36,12 @@ spring:
       republish-outstanding-events-on-restart: true
 
 dbmind:
+  connections:
+    test:
+      # Never true on the shared cloud service: it would let users reach internal networks.
+      allow-private-networks: ${CONNECTIONS_ALLOW_PRIVATE_NETWORKS:false}
+      timeout: 20s
+      max-concurrent-tests: 8
   credentials:
     keyset-path: ${CREDENTIALS_KEYSET_PATH:./.local/credentials-keyset.json}
     # Development convenience; production provides the keyset and leaves this false.

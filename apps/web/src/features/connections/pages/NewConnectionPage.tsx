@@ -1,5 +1,5 @@
 import { Card, CardContent, PageHeader } from "@dbmind/ui";
-import { useCreateConnection } from "../api/connections";
+import { useCreateConnection, useTestConnectionSettings } from "../api/connections";
 import { ConnectionForm } from "../components/ConnectionForm";
 import { newConnectionDefaults } from "../model/connection-form";
 
@@ -11,6 +11,7 @@ type NewConnectionPageProps = {
 
 export function NewConnectionPage({ workspaceId, onCreated, onCancel }: NewConnectionPageProps) {
   const create = useCreateConnection(workspaceId);
+  const testSettings = useTestConnectionSettings(workspaceId);
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
       <PageHeader title="Add a connection" description="DBMind only reads metadata and statistics." />
@@ -21,6 +22,7 @@ export function NewConnectionPage({ workspaceId, onCreated, onCancel }: NewConne
             defaultValues={newConnectionDefaults()}
             submitLabel="Add connection"
             onCancel={onCancel}
+            onTest={(input) => testSettings.mutateAsync({ settings: input.settings })}
             onSubmit={async (input) => {
               const connection = await create.mutateAsync(input);
               onCreated(connection.id);

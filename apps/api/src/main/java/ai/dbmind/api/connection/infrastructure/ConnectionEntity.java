@@ -73,6 +73,12 @@ class ConnectionEntity {
     @Column(name = "last_checked_at")
     private Instant lastCheckedAt;
 
+    @Column(name = "server_version")
+    private String serverVersion;
+
+    @Column(name = "last_error")
+    private String lastError;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -87,7 +93,6 @@ class ConnectionEntity {
         entity.workspaceId = connection.workspaceId();
         entity.type = connection.kind();
         entity.createdAt = connection.createdAt();
-        entity.capabilities = new String[0];
         entity.copyFrom(connection);
         return entity;
     }
@@ -111,8 +116,12 @@ class ConnectionEntity {
         databaseName = connection.endpoint().databaseName();
         tls = connection.endpoint().tls();
         credentialsEncrypted = connection.secret().ciphertext();
-        status = connection.status();
-        lastCheckedAt = connection.lastCheckedAt();
+        var test = connection.testState();
+        status = test.status();
+        lastCheckedAt = test.lastCheckedAt();
+        serverVersion = test.serverVersion();
+        capabilities = test.capabilities().toArray(String[]::new);
+        lastError = test.lastError();
         updatedAt = connection.updatedAt();
     }
 
@@ -121,8 +130,9 @@ class ConnectionEntity {
             case POSTGRESQL -> new Endpoint.Postgres(host, port, databaseName, username, tls);
             case MONGODB -> new Endpoint.Mongo(host, username, databaseName, tls);
         };
+        var test = new DatabaseConnection.TestState(status, lastCheckedAt, serverVersion, List.of(capabilities),
+                lastError);
         return DatabaseConnection.restore(id, workspaceId, ConnectionName.of(name), environment,
-                Tags.of(List.of(tags)), endpoint, new SealedSecret(credentialsEncrypted), status, lastCheckedAt,
-                createdAt, updatedAt);
+                Tags.of(List.of(tags)), endpoint, new SealedSecret(credentialsEncrypted), test, createdAt, updatedAt);
     }
 }

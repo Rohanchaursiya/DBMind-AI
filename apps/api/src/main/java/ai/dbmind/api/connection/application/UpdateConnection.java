@@ -57,6 +57,7 @@ public class UpdateConnection {
         Instant now = clock.instant();
         connection.relabel(name, details.environment(), details.validTags(), now);
         Endpoint endpoint = details.settings().endpoint(Optional.of(connection.endpoint()));
+        SecretResolution.requireSameServerForStoredSecret(connection, endpoint, details.settings().secret());
         boolean secretChanged = details.settings().secret().isPresent();
         SealedSecret secret = details.settings().secret()
                 .map(newSecret -> vault.seal(connectionId, newSecret))
