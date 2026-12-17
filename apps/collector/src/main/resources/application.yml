@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: dbmind-collector
+  threads:
+    virtual:
+      enabled: true
+
+# HTTP is only for health/metrics probes.
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

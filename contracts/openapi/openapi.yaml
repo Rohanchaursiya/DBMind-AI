@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info:
+  title: DBMind AI API
+  version: 0.1.0
+  description: >
+    Source of truth for the public API. The TypeScript client (packages/api-client) is generated
+    from this file; the Spring Boot implementation must match it.
+paths:
+  /api/v1/meta:
+    get:
+      operationId: getMeta
+      summary: Service version and supported database engines
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
+components:
+  schemas:
+    DatabaseType:
+      type: string
+      enum: [POSTGRESQL, MONGODB]
+    Meta:
+      type: object
+      required: [version, supportedDatabases]
+      properties:
+        version:
+          type: string
+        supportedDatabases:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatabaseType"

@@ -1,0 +1,15 @@
+[versions]
+spring-boot = "4.2.0"
+dependency-management = "1.1.7"
+tink = "1.24.0"
+jsqlparser = "5.4"
+springdoc = "3.3.0"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
+jsqlparser = { module = "com.github.jsqlparser:jsqlparser", version.ref = "jsqlparser" }
+springdoc-webmvc = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
