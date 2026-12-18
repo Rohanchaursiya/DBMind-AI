@@ -1,8 +1,12 @@
-import { Button } from "@dbmind/ui";
+import { Button, Skeleton } from "@dbmind/ui";
 import { createRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { Suspense } from "react";
+import { z } from "zod";
 import { ConnectionsPage, EditConnectionPage, NewConnectionPage } from "@/features/connections";
+import { useConnections } from "@/features/connections";
 import { ConnectionDiscovery } from "@/features/discovery";
+import { SchemaExplorerPage } from "@/features/schema-explorer";
 import { useCanContribute, useCanManageWorkspace, WorkspaceSettingsPage } from "@/features/workspaces";
 import { type ModuleRoutePath, navigationItem } from "../navigation";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
@@ -103,9 +107,47 @@ export const editConnectionRoute = createRoute({
   },
 });
 
+export const schemaRoute = createRoute({
+  getParentRoute: () => workspaceLayoutRoute,
+  path: "schema",
+  // The selected entity is part of the URL, so a link can point at one table.
+  validateSearch: z.object({ entity: z.string().optional() }),
+  component: function SchemaRoute() {
+    const { workspaceId } = schemaRoute.useParams();
+    const { db, entity } = schemaRoute.useSearch();
+    const navigate = useNavigate();
+    const connection = useConnections(workspaceId).data?.find((candidate) => candidate.id === db);
+    return (
+      <Suspense fallback={<Skeleton className="h-96" />}>
+        <SchemaExplorerPage
+          workspaceId={workspaceId}
+          connectionId={db}
+          connectionName={connection?.name}
+          selectedEntityId={entity}
+          onSelectEntity={(id) =>
+            void navigate({ to: ".", search: (prev) => ({ ...prev, entity: id }), replace: true })
+          }
+          discoverAction={
+            db && (
+              <Button asChild variant="outline">
+                <Link
+                  to="/w/$workspaceId/connections/$connectionId"
+                  params={{ workspaceId, connectionId: db }}
+                >
+                  Open the connection
+                </Link>
+              </Button>
+            )
+          }
+        />
+      </Suspense>
+    );
+  },
+});
+
 export const appRoutes = [
   placeholderRoute("/", "/w/$workspaceId"),
-  placeholderRoute("schema", "/w/$workspaceId/schema"),
+  schemaRoute,
   placeholderRoute("usage", "/w/$workspaceId/usage"),
   placeholderRoute("users", "/w/$workspaceId/users"),
   placeholderRoute("assistant", "/w/$workspaceId/assistant"),

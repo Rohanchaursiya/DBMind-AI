@@ -20,6 +20,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    # Optional fields in the contract are absent, not null: leave out empty values.
+    default-property-inclusion: non_null
   data:
     redis:
       host: ${REDIS_HOST:localhost}

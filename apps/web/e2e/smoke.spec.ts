@@ -20,6 +20,11 @@ test("app shell loads and navigates between modules", async ({ page }) => {
   );
   await page.route("**/api/v1/workspaces", (route) => route.fulfill({ json: { items: [workspace] } }));
   await page.route(`**/api/v1/workspaces/${WORKSPACE_ID}`, (route) => route.fulfill({ json: workspace }));
+  // Every call the shell makes is stubbed: an unstubbed one would reach a real API (if running),
+  // get 401 for this fake user, and correctly end the session.
+  await page.route(`**/api/v1/workspaces/${WORKSPACE_ID}/connections`, (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
 
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/w/${WORKSPACE_ID}$`));

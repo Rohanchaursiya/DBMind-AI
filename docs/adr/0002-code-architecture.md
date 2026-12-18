@@ -28,6 +28,8 @@ ai.dbmind.api.<module>/
 - **Contract first.** Change `contracts/openapi/openapi.yaml`, then implement the generated
   `ai.dbmind.contract.api.*Api` interface. DTOs are generated records; map them to commands at the
   web boundary. The contract is served at `/api/openapi.yaml`.
+- **Optional means absent.** Responses leave out empty optional fields (`non_null`), matching the
+  contract; clients check for `undefined`, never for `null`.
 - **Errors.** Throw a `DomainException` subclass (`NotFoundException`, `ConflictException`, ...)
   with a stable `module.reason` code. `GlobalExceptionHandler` turns every failure, including
   validation and Spring Security errors, into RFC 9457 problem details with that `code`.
@@ -83,6 +85,8 @@ apps/web/src/shared/      api client, error handling, test utilities
 - **Workspace in the URL.** App pages live under `/w/$workspaceId/...`, so links and reloads keep
   the workspace. `/` opens the last used workspace. Sidebar entries carry their full typed route
   path, so every link is checked by the compiler.
+- **Heavy pages load on demand.** Schema Explorer (React Flow, ELK) is a lazy chunk; ELK lays out in
+  a Web Worker so large diagrams never freeze the page; Vite pre-bundles these dependencies.
 - **Server state** only in TanStack Query, with a query-key factory per feature. URL state in the
   router. No global store until there is a real need.
 - **Errors.** Every failed call is an `ApiError` with the server's `code`. Queries render
