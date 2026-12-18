@@ -44,7 +44,17 @@ describe("schema discovery", () => {
       }),
     );
     const user = userEvent.setup();
-    renderAppAt(page);
+    const { queryClient } = renderAppAt(page);
+    // Something read from the old structure, e.g. by Schema Explorer
+    const schemaKey = [
+      "workspaces",
+      fixtures.workspace.id,
+      "connections",
+      connectionFixture.id,
+      "schema",
+      "summary",
+    ];
+    queryClient.setQueryData(schemaKey, { connectionId: connectionFixture.id });
 
     expect(await screen.findByText("The structure has not been read yet.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Rediscover" }));
@@ -59,6 +69,9 @@ describe("schema discovery", () => {
       },
     );
     expect(screen.getByText("Completed")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(queryClient.getQueryState(schemaKey)?.isInvalidated).toBe(true);
+    });
   }, 15_000);
 
   it("shows why a run failed", async () => {

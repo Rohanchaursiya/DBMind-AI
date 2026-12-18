@@ -433,6 +433,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** How the structure changed between discoveries, newest first */
+        get: operations["listSchemaChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/graph": {
         parameters: {
             query?: never;
@@ -749,6 +769,36 @@ export interface components {
             references: components["schemas"]["SchemaRelationshipInfo"][];
             /** @description Other entities' fields that point at this one. */
             referencedBy: components["schemas"]["SchemaRelationshipInfo"][];
+        };
+        /** @enum {string} */
+        SchemaChangeType: "ENTITY_ADDED" | "ENTITY_REMOVED" | "ENTITY_KIND_CHANGED" | "FIELD_ADDED" | "FIELD_REMOVED" | "FIELD_TYPE_CHANGED" | "FIELD_NULLABILITY_CHANGED" | "FIELD_DEFAULT_CHANGED" | "FIELD_PRIMARY_KEY_CHANGED" | "INDEX_ADDED" | "INDEX_REMOVED" | "INDEX_CHANGED" | "RELATIONSHIP_ADDED" | "RELATIONSHIP_REMOVED";
+        SchemaChangeInfo: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            detectedAt: string;
+            /**
+             * Format: uuid
+             * @description The snapshot that introduced the change; changes found together share it.
+             */
+            snapshotId: string;
+            type: components["schemas"]["SchemaChangeType"];
+            schema: string;
+            entity: string;
+            /**
+             * Format: uuid
+             * @description The entity in the latest snapshot, when it still exists (to open it in the diagram).
+             */
+            entityId?: string;
+            /** @description The field, index or relationship concerned. */
+            item?: string;
+            before?: string;
+            after?: string;
+            /** @description Queries written for the old structure may fail: something was removed or retyped, or a field became required. */
+            breaking: boolean;
+        };
+        SchemaChangePage: components["schemas"]["PageInfo"] & {
+            items: components["schemas"]["SchemaChangeInfo"][];
         };
         GraphNode: {
             /** Format: uuid */
@@ -1499,6 +1549,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaEntityDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSchemaChanges: {
+        parameters: {
+            query?: {
+                /** @description Only changes detected at or after this time. */
+                from?: string;
+                /** @description Only changes detected before this time. */
+                to?: string;
+                /** @description Page size (1-100, default 25). */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `nextCursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaChangePage"];
                 };
             };
             default: components["responses"]["Problem"];

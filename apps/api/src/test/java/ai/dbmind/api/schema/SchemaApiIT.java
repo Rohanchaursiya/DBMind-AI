@@ -130,6 +130,43 @@ class SchemaApiIT {
     }
 
     @Test
+    void changesAreListedNewestFirstPagedAndLinkedToCurrentEntities() {
+        seed();
+        UUID snapshot = jdbc.sql("SELECT id FROM schema_snapshots WHERE connection_id = ?")
+                .param(UUID.fromString(connection)).query(UUID.class).single();
+        change(snapshot, "2026-12-10T10:00:00Z", 0, "ENTITY_ADDED", "orders", null, false);
+        change(snapshot, "2026-12-12T10:00:00Z", 0, "FIELD_ADDED", "customers", "email", false);
+        change(snapshot, "2026-12-12T10:00:00Z", 1, "ENTITY_REMOVED", "legacy_users", null, true);
+
+        MvcTestResult first = get("/schema/changes?limit=2");
+        assertThat(first).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.items[*].type", t -> assertThat(t).asArray()
+                        .containsExactly("FIELD_ADDED", "ENTITY_REMOVED"))
+                .hasPathSatisfying("$.items[0].entityId", id -> assertThat(id).isEqualTo(customers.toString()))
+                .hasPathSatisfying("$.items[1].breaking", b -> assertThat(b).isEqualTo(true))
+                .doesNotHavePath("$.items[1].entityId"); // removed: nothing to open
+        String cursor = JsonPath.read(body(first), "$.nextCursor");
+        assertThat(get("/schema/changes?limit=2&cursor=" + cursor)).bodyJson()
+                .extractingPath("$.items[*].type").asArray().containsExactly("ENTITY_ADDED");
+
+        assertThat(get("/schema/changes?from=2026-12-11T00:00:00Z")).bodyJson()
+                .extractingPath("$.items").asArray().hasSize(2);
+        assertThat(get("/schema/changes?to=2026-12-11T00:00:00Z")).bodyJson()
+                .extractingPath("$.items[*].entity").asArray().containsExactly("orders");
+    }
+
+    private void change(UUID snapshot, String at, int position, String type, String entity, String item,
+            boolean breaking) {
+        jdbc.sql("""
+                INSERT INTO schema_changes (id, connection_id, snapshot_id, detected_at, change_type, schema_name,
+                                            entity_name, item, breaking, position)
+                VALUES (?, ?, ?, ?::timestamptz, ?, 'public', ?, ?, ?, ?)""")
+                .params(UUID.randomUUID(), UUID.fromString(connection), snapshot, at, type, entity, item, breaking,
+                        position)
+                .update();
+    }
+
+    @Test
     void schemasAreInvisibleOutsideTheirWorkspace() {
         seed();
         SignedIn mallory = users.create("Mallory");

@@ -38,6 +38,11 @@ ai.dbmind.api.<module>/
   `Instant.now()` or `UUID.randomUUID()`, so logic is testable and ids sort by creation time.
 - **Pagination.** List endpoints use keyset pagination: `PageQuery` in, `CursorPage` out, with
   the `limit`/`cursor` parameters and `PageInfo` schema from the contract.
+- **Query keys are scoped by owner.** Everything about one connection's database lives under
+  `["workspaces", id, "connections", id, ...]`. A feature that changes that database (a finished
+  discovery) invalidates the whole scope without knowing which other features cache what.
+- **SQL built from pieces** appends plain strings that start with a space (`" AND ..."`). Never
+  append a text block: its leading indentation is stripped, which glues words together.
 - **Audit.** Sensitive actions call `AuditTrail.record(...)` inside the same transaction.
   Metadata never contains secrets.
 - **Security.** Deny by default. A module makes an endpoint public by declaring a `PublicEndpoints`

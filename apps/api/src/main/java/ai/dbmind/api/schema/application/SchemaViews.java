@@ -35,4 +35,8 @@ public final class SchemaViews {
             String origin, String name, Double confidence) {}
 
     public record Graph(List<Node> nodes, List<Edge> edges, boolean truncated) {}
+
+    /** @param entityId the entity in the latest snapshot, or null when it no longer exists */
+    public record Change(UUID id, Instant detectedAt, UUID snapshotId, String type, String schema, String entity,
+            UUID entityId, String item, String before, String after, boolean breaking, int position) {}
 }

@@ -20,6 +20,7 @@ export { Select, type SelectProps } from "./primitives/Select";
 export { Skeleton } from "./primitives/Skeleton";
 export { Spinner } from "./primitives/Spinner";
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./primitives/Table";
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "./primitives/Tabs";
 export { toast, Toaster } from "./primitives/Toaster";
 
 export { Alert } from "./patterns/Alert";

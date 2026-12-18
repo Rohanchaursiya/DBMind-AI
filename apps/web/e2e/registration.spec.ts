@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { execSync } from "node:child_process";
 import { linkIn, waitForEmail } from "./support/mailpit";
 
 // Runs against the real API and Mailpit: `make infra-up`, start the API, then
@@ -7,7 +8,14 @@ test.skip(!process.env.E2E_FULL_STACK, "needs the API and Mailpit running");
 
 const PASSWORD = "correct horse battery";
 
-test("a new user signs up, confirms, creates a workspace, connects, tests and discovers and explores Postgres and MongoDB, signs out and resets their password", async ({
+/** Runs SQL as the sample database's owner (the app itself only ever has read access). */
+function sampleShopSql(sql: string) {
+  execSync(
+    `docker compose -f ../../infra/docker/compose.yml exec -T sample-postgres psql -U admin -d shop -c "${sql}"`,
+  );
+}
+
+test("a new user signs up, confirms, creates a workspace, connects, tests and discovers explores and tracks changes in Postgres and MongoDB, signs out and resets their password", async ({
   page,
 }) => {
   const email = `e2e-${String(Date.now())}@example.com`;
@@ -109,6 +117,27 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   await expect(page.getByTestId("entity-node-users")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".edge-inferred")).toHaveCount(1);
   await expect(page.getByText("inferred · 100%")).toBeVisible();
+
+  // Change history: alter the real sample database, rediscover, and see the change listed
+  const column = `e2e_${String(Date.now())}`;
+  sampleShopSql(`ALTER TABLE customers ADD COLUMN ${column} text`);
+  try {
+    await page.getByRole("link", { name: "Database Connections" }).click();
+    await page.getByRole("link", { name: "Sample shop" }).click();
+    await page.getByRole("button", { name: "Rediscover" }).click();
+    // Wait for this run, not the earlier automatic one: its trigger label tells them apart
+    await expect(page.getByText(/Started by hand/)).toBeVisible();
+    await expect(page.getByText("The structure changed since the previous run.")).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByRole("button", { name: "Select database" }).click();
+    await page.getByRole("menuitem", { name: /Sample shop/ }).click();
+    await page.getByRole("link", { name: "Schema Explorer" }).click();
+    await page.getByRole("tab", { name: "Changes" }).click();
+    await expect(page.getByText(`Field ${column} added`, { exact: false })).toBeVisible();
+  } finally {
+    sampleShopSql(`ALTER TABLE customers DROP COLUMN IF EXISTS ${column}`);
+  }
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 
   // The session survives a reload (cookies, not memory)

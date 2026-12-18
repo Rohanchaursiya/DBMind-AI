@@ -20,7 +20,7 @@ public record SchemaModel(List<SchemaEntity> entities, List<SchemaRelationship> 
     }
 
     /** Sampled fields rarer than this are left out of the fingerprint (see {@link #fingerprint()}). */
-    static final double FINGERPRINT_MIN_FREQUENCY = 0.05;
+    public static final double FINGERPRINT_MIN_FREQUENCY = 0.05;
 
     /**
      * A SHA-256 over the structure (not over estimates like row counts or sizes, which change all the

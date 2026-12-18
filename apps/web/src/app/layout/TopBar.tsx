@@ -24,7 +24,8 @@ export function TopBar() {
         selectedId={db}
         canAdd={canManage}
         onSelect={(connectionId) =>
-          void navigate({ to: ".", search: (prev) => ({ ...prev, db: connectionId }) })
+          // Page state such as a selected entity belongs to the previous database: start fresh
+          void navigate({ to: ".", search: { db: connectionId } })
         }
         onManage={() =>
           void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId }, search: true })

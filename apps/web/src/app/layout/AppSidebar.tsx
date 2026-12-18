@@ -41,7 +41,8 @@ function NavigationSection({ title, items, workspaceId }: NavigationSectionProps
           <Link
             to={to}
             params={{ workspaceId }}
-            search={true}
+            // Only the selected database follows; other search state belongs to the page it was set on
+            search={(prev) => (prev.db ? { db: prev.db } : {})}
             activeOptions={{ exact: true, includeSearch: false }}
           >
             <Icon aria-hidden />

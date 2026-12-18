@@ -5,6 +5,7 @@ import ai.dbmind.adapter.spi.ConnectionConfig;
 import ai.dbmind.adapter.spi.DatabaseType;
 import ai.dbmind.adapter.spi.DiscoveryException;
 import ai.dbmind.adapter.spi.UnsupportedCapabilityException;
+import ai.dbmind.adapter.spi.schema.SchemaDiff;
 import ai.dbmind.adapter.spi.schema.SchemaModel;
 import ai.dbmind.collector.discovery.RunQueue.ClaimedRun;
 import ai.dbmind.collector.discovery.TargetDatabase.Target;
@@ -13,6 +14,7 @@ import ai.dbmind.core.net.BlockedHostException;
 import ai.dbmind.core.net.HostPolicy;
 import java.net.UnknownHostException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -81,9 +83,16 @@ class DiscoveryJob {
         transaction.executeWithoutResult(status -> {
             var latest = snapshots.latest(run.connectionId());
             boolean changed = latest.map(previous -> !previous.fingerprint().equals(fingerprint)).orElse(true);
-            UUID snapshotId = changed
-                    ? snapshots.save(run.connectionId(), model, fingerprint, clock.instant())
-                    : latest.get().snapshotId();
+            UUID snapshotId;
+            if (!changed) {
+                snapshotId = latest.get().snapshotId();
+            } else {
+                Instant now = clock.instant();
+                snapshotId = snapshots.save(run.connectionId(), model, fingerprint, now);
+                // The first snapshot is the baseline; later ones record what changed since the previous.
+                latest.ifPresent(previous -> snapshots.saveChanges(run.connectionId(), snapshotId,
+                        previous.snapshotId(), SchemaDiff.between(snapshots.load(previous.snapshotId()), model), now));
+            }
             queue.succeed(run.id(), snapshotId, model.entities().size(), changed, clock.instant());
         });
     }
