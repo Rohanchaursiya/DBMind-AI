@@ -1,6 +1,8 @@
-import { ThemeToggle } from "@dbmind/ui";
+import { Kbd, ThemeToggle } from "@dbmind/ui";
 import { useNavigate } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import { AccountMenu } from "@/features/auth";
+import { setCommandPaletteOpen } from "@/features/command-palette";
 import { CurrentDatabaseSelector } from "@/features/connections";
 import { CurrentWorkspaceSwitcher, useCanManageWorkspace } from "@/features/workspaces";
 import { useTheme } from "@/shared/theme";
@@ -13,7 +15,7 @@ export function TopBar() {
   const canManage = useCanManageWorkspace(workspaceId);
   const { theme, toggleTheme } = useTheme();
   return (
-    <header className="flex h-14 items-center gap-3 border-b bg-surface px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-surface/80 px-6 backdrop-blur-md lg:px-8">
       <CurrentWorkspaceSwitcher
         workspaceId={workspaceId}
         onSelect={(id) => void navigate({ to: "/w/$workspaceId", params: { workspaceId: id } })}
@@ -35,7 +37,22 @@ export function TopBar() {
         }
         onAdd={() => void navigate({ to: "/w/$workspaceId/connections/new", params: { workspaceId } })}
       />
-      <div className="ml-auto flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setCommandPaletteOpen(true);
+        }}
+        aria-label="Search or jump to…"
+        className="mx-auto flex h-9 shrink-0 items-center gap-2.5 rounded-lg border bg-background/60 px-2.5 text-sm whitespace-nowrap text-muted-foreground shadow-xs transition-colors hover:border-border-strong hover:text-foreground xl:w-full xl:max-w-sm xl:px-3"
+      >
+        <Search aria-hidden className="size-4" />
+        <span className="hidden xl:inline">Search or jump to…</span>
+        <span className="ml-auto hidden gap-1 sm:flex" aria-hidden>
+          <Kbd>⌘</Kbd>
+          <Kbd>K</Kbd>
+        </span>
+      </button>
+      <div className="flex items-center gap-2">
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
         <AccountMenu onSignedOut={() => void navigate({ to: "/login" })} />
       </div>

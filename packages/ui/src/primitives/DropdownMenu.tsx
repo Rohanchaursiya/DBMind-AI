@@ -20,7 +20,10 @@ export function DropdownMenuContent({
       <Primitive.Content
         sideOffset={sideOffset}
         align={align}
-        className={cn("z-50 min-w-48 rounded-md border bg-surface p-1 text-sm shadow-md", className)}
+        className={cn(
+          "z-50 min-w-52 animate-pop rounded-xl border bg-surface-raised p-1.5 text-sm shadow-lg",
+          className,
+        )}
         {...props}
       />
     </Primitive.Portal>
@@ -31,7 +34,7 @@ export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof 
   return (
     <Primitive.Item
       className={cn(
-        "flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted [&_svg]:size-4",
+        "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground",
         className,
       )}
       {...props}

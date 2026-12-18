@@ -1,9 +1,10 @@
 import "@xyflow/react/dist/style.css";
 import { Alert, EmptyState, ErrorState, PageHeader, Skeleton, Tabs, TabsList, TabsTrigger } from "@dbmind/ui";
 import { Database, History, Network } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { errorMessage } from "@/shared/api/error-messages";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { markSchemaExplored } from "@/shared/preferences/onboarding";
 import { formatRelativeTime, pluralize } from "@/shared/lib/format";
 import {
   type EntityKind,
@@ -39,7 +40,11 @@ export function SchemaExplorerPage(props: SchemaExplorerPageProps) {
   if (!props.connectionId) {
     return (
       <div className="grid gap-6">
-        <PageHeader title="Schema Explorer" description="Explore tables, collections and how they relate." />
+        <PageHeader
+          title="Schema Explorer"
+          icon={Network}
+          description="Explore tables, collections and how they relate."
+        />
         <EmptyState
           icon={Database}
           title="Choose a database"
@@ -69,6 +74,12 @@ function Explorer({
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<EntityKind>();
   const entities = useSchemaEntities(scope, useDebouncedValue(search), kind);
+  const discovered = snapshot !== undefined;
+
+  // Seeing a discovered schema completes the setup guide.
+  useEffect(() => {
+    if (discovered) markSchemaExplored(workspaceId);
+  }, [discovered, workspaceId]);
 
   if (summary.isPending) {
     return <Skeleton className="h-96" />;
@@ -79,7 +90,7 @@ function Explorer({
   if (!snapshot) {
     return (
       <div className="grid gap-6">
-        <PageHeader title="Schema Explorer" description={connectionName} />
+        <PageHeader title="Schema Explorer" icon={Network} description={connectionName} />
         <EmptyState
           icon={Network}
           title="Not discovered yet"
@@ -94,6 +105,7 @@ function Explorer({
     <div className="flex h-full min-h-[36rem] flex-col gap-4">
       <PageHeader
         title="Schema Explorer"
+        icon={Network}
         description={`${connectionName ?? "Database"} · ${pluralize(snapshot.entityCount, "entity", "entities")}, ${pluralize(snapshot.relationshipCount, "relationship")} · discovered ${formatRelativeTime(snapshot.discoveredAt)}`}
       />
       {(snapshot.truncated || graph.data?.truncated) && (

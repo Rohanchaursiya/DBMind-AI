@@ -64,64 +64,72 @@ export function ChangeTimeline({
         />
       )}
 
-      {groups.map((group) => {
-        const breaking = group.changes.filter((change) => change.breaking).length;
-        return (
-          <section
-            key={group.snapshotId}
-            aria-label={`Changes found ${dateTime.format(new Date(group.detectedAt))}`}
-            className="rounded-lg border bg-surface"
-          >
-            <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5 text-sm">
-              <span className="font-medium">{dateTime.format(new Date(group.detectedAt))}</span>
-              <span className="text-muted-foreground">({formatRelativeTime(group.detectedAt)})</span>
-              <span className="ml-auto text-muted-foreground">
-                {pluralize(group.changes.length, "change")}
-              </span>
-              {breaking > 0 && <Badge tone="danger">{pluralize(breaking, "breaking change")}</Badge>}
-            </header>
-            <ul className="divide-y">
-              {group.changes.map((change) => {
-                const { kind, summary, detail } = describeChange(change);
-                const Icon = ICONS[kind];
-                return (
-                  <li key={change.id} className="flex items-start gap-3 px-4 py-2 text-sm">
-                    <span
-                      aria-label={kind}
-                      className={cn(
-                        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
-                        TONES[kind],
-                      )}
-                    >
-                      <Icon aria-hidden className="size-3" />
-                    </span>
-                    <div className="grid min-w-0 flex-1 gap-0.5">
-                      <p>
-                        {change.entityId ? (
-                          <button
-                            type="button"
-                            className="font-medium text-primary hover:underline"
-                            onClick={() => {
-                              if (change.entityId) onOpenEntity(change.entityId);
-                            }}
-                          >
-                            {change.entity}
-                          </button>
-                        ) : (
-                          <span className="font-medium">{change.entity}</span>
+      <div className="relative ml-1.5 grid gap-4 border-l-2 pl-6">
+        {groups.map((group) => {
+          const breaking = group.changes.filter((change) => change.breaking).length;
+          return (
+            <section
+              key={group.snapshotId}
+              aria-label={`Changes found ${dateTime.format(new Date(group.detectedAt))}`}
+              className="relative rounded-xl border bg-surface shadow-sm"
+            >
+              <span
+                aria-hidden
+                className="absolute top-3.5 -left-[33px] size-3.5 rounded-full bg-brand-gradient ring-4 ring-background"
+              />
+              <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5 text-sm">
+                <span className="font-medium">{dateTime.format(new Date(group.detectedAt))}</span>
+                <span className="text-muted-foreground">({formatRelativeTime(group.detectedAt)})</span>
+                <span className="ml-auto text-muted-foreground">
+                  {pluralize(group.changes.length, "change")}
+                </span>
+                {breaking > 0 && <Badge tone="danger">{pluralize(breaking, "breaking change")}</Badge>}
+              </header>
+              <ul className="divide-y">
+                {group.changes.map((change) => {
+                  const { kind, summary, detail } = describeChange(change);
+                  const Icon = ICONS[kind];
+                  return (
+                    <li key={change.id} className="flex items-start gap-3 px-4 py-2 text-sm">
+                      <span
+                        aria-label={kind}
+                        className={cn(
+                          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+                          TONES[kind],
                         )}
-                        <span className="text-muted-foreground"> · {summary}</span>
-                      </p>
-                      {detail && <p className="truncate font-mono text-xs text-muted-foreground">{detail}</p>}
-                    </div>
-                    {change.breaking && <Badge tone="danger">breaking</Badge>}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+                      >
+                        <Icon aria-hidden className="size-3" />
+                      </span>
+                      <div className="grid min-w-0 flex-1 gap-0.5">
+                        <p>
+                          {change.entityId ? (
+                            <button
+                              type="button"
+                              className="font-medium text-primary hover:underline"
+                              onClick={() => {
+                                if (change.entityId) onOpenEntity(change.entityId);
+                              }}
+                            >
+                              {change.entity}
+                            </button>
+                          ) : (
+                            <span className="font-medium">{change.entity}</span>
+                          )}
+                          <span className="text-muted-foreground"> · {summary}</span>
+                        </p>
+                        {detail && (
+                          <p className="truncate font-mono text-xs text-muted-foreground">{detail}</p>
+                        )}
+                      </div>
+                      {change.breaking && <Badge tone="danger">breaking</Badge>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
 
       {hasMore && (
         <Button variant="outline" loading={loadingMore} onClick={onLoadMore}>

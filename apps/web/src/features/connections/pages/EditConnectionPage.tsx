@@ -20,7 +20,8 @@ import {
   useTestSavedConnection,
   useUpdateConnection,
 } from "../api/connections";
-import { ConnectionStatusBadge } from "../components/ConnectionBadges";
+import { ConnectionStatusBadge, EnvironmentBadge } from "../components/ConnectionBadges";
+import { EngineMark } from "../components/EngineMark";
 import { ConnectionForm } from "../components/ConnectionForm";
 import { LastTestCard } from "../components/LastTestCard";
 import { editDefaults } from "../model/connection-form";
@@ -66,8 +67,15 @@ export function EditConnectionPage({
     <div className="mx-auto grid max-w-3xl gap-6">
       <PageHeader
         title={current.name}
+        eyebrow="Connection"
         description={`${DATABASE_LABELS[current.type]} · ${current.endpoint.hosts ?? ""}`}
-        actions={<ConnectionStatusBadge status={current.status} />}
+        meta={
+          <>
+            <ConnectionStatusBadge status={current.status} />
+            <EnvironmentBadge environment={current.environment} />
+          </>
+        }
+        actions={<EngineMark type={current.type} className="size-11 text-sm" />}
       />
       <LastTestCard
         connection={current}

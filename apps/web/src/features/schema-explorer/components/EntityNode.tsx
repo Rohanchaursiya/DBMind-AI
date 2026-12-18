@@ -3,6 +3,7 @@ import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
 import { KeyRound, Link2 } from "lucide-react";
 import type { GraphNode } from "../api/schema";
 import { MAX_KEY_ROWS, NODE_WIDTH } from "../model/layout";
+import { KIND_STYLES } from "../model/kinds";
 import { KIND_LABELS } from "../model/labels";
 
 export type EntityNodeData = {
@@ -25,16 +26,27 @@ export function EntityNode({ data }: NodeProps<EntityFlowNode>) {
     <div
       style={{ width: NODE_WIDTH }}
       className={cn(
-        "rounded-md border bg-surface text-xs shadow-sm transition-opacity",
-        selected && "border-primary ring-2 ring-primary/30",
+        "overflow-hidden rounded-xl border bg-surface text-xs shadow-md transition-[opacity,box-shadow]",
+        selected && "border-primary shadow-glow ring-2 ring-primary/30",
         dimmed && "opacity-35",
       )}
       data-testid={`entity-node-${entity.name}`}
     >
       <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
-      <div className="flex items-baseline justify-between gap-2 border-b px-3 py-2">
-        <span className="truncate text-sm font-semibold" title={`${entity.schema}.${entity.name}`}>
-          {entity.name}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 border-b px-3 py-2",
+          KIND_STYLES[entity.kind].band,
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-1.5">
+          <KindGlyph kind={entity.kind} />
+          <span
+            className="truncate font-mono text-sm font-semibold"
+            title={`${entity.schema}.${entity.name}`}
+          >
+            {entity.name}
+          </span>
         </span>
         <span className="shrink-0 text-muted-foreground">{KIND_LABELS[entity.kind]}</span>
       </div>
@@ -56,4 +68,9 @@ export function EntityNode({ data }: NodeProps<EntityFlowNode>) {
       <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />
     </div>
   );
+}
+
+function KindGlyph({ kind }: { kind: GraphNode["kind"] }) {
+  const { icon: Icon, text } = KIND_STYLES[kind];
+  return <Icon aria-hidden className={cn("size-3.5 shrink-0", text)} />;
 }

@@ -24,14 +24,14 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   await page.goto("/register");
   await page.getByLabel("Name").fill("Playwright User");
   await page.getByLabel("Work email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
   // Signing in before confirming is refused and leads back to the email step
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
@@ -44,7 +44,7 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   // Sign in: a new user first creates their workspace
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Create your first workspace" })).toBeVisible();
   await page.getByLabel("Workspace name").fill("E2E Payments");
@@ -59,7 +59,7 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   await page.getByLabel("Host").fill("sample-postgres");
   await page.getByLabel("Database", { exact: true }).fill("shop");
   await page.getByLabel("Username").fill("dbmind_reader");
-  await page.getByLabel("Password").fill("reader");
+  await page.getByLabel("Password", { exact: true }).fill("reader");
   await page.getByLabel("Require TLS").uncheck();
   await page.getByRole("button", { name: "Add connection" }).click();
   await expect(page.getByRole("link", { name: "Sample shop" })).toBeVisible();
@@ -178,10 +178,10 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   // The old password no longer works; the new one does
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toContainText("The email or password is incorrect.");
-  await page.getByLabel("Password").fill(NEW_PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Account menu for Playwright User" })).toBeVisible();
 });

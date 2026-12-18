@@ -1,5 +1,5 @@
 import { Alert, EmptyState, ErrorState, PageHeader, Skeleton } from "@dbmind/ui";
-import { Database } from "lucide-react";
+import { Cable, Database, GitCompareArrows, LayoutDashboard, Network } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   ConnectionStatusBadge,
@@ -24,15 +24,18 @@ type OverviewPageProps = {
   /** The database selected in the top bar. */
   connectionId?: string | undefined;
   links?: OverviewLinks | undefined;
+  /** The setup guide, shown above everything while setup is incomplete (supplied by the app). */
+  getStarted?: ReactNode;
 };
 
 const DESCRIPTION = "A consolidated overview of the selected database.";
 
-export function OverviewPage({ workspaceId, connectionId, links }: OverviewPageProps) {
+export function OverviewPage({ workspaceId, connectionId, links, getStarted }: OverviewPageProps) {
   if (!connectionId) {
     return (
       <div className="mx-auto grid max-w-6xl gap-6">
-        <PageHeader title="Overview" description={DESCRIPTION} />
+        <PageHeader title="Overview" description={DESCRIPTION} icon={LayoutDashboard} />
+        {getStarted}
         <EmptyState
           icon={Database}
           title="Choose a database"
@@ -41,17 +44,26 @@ export function OverviewPage({ workspaceId, connectionId, links }: OverviewPageP
       </div>
     );
   }
-  return <DatabaseOverview workspaceId={workspaceId} connectionId={connectionId} links={links} />;
+  return (
+    <DatabaseOverview
+      workspaceId={workspaceId}
+      connectionId={connectionId}
+      links={links}
+      getStarted={getStarted}
+    />
+  );
 }
 
 function DatabaseOverview({
   workspaceId,
   connectionId,
   links,
+  getStarted,
 }: {
   workspaceId: string;
   connectionId: string;
   links?: OverviewLinks | undefined;
+  getStarted?: ReactNode;
 }) {
   const scope = { workspaceId, connectionId };
   const connection = useConnection(workspaceId, connectionId);
@@ -62,7 +74,7 @@ function DatabaseOverview({
   if (connection.isError) {
     return (
       <div className="mx-auto grid max-w-6xl gap-6">
-        <PageHeader title="Overview" description={DESCRIPTION} />
+        <PageHeader title="Overview" description={DESCRIPTION} icon={LayoutDashboard} />
         <ErrorState description={errorMessage(connection.error)} onRetry={() => void connection.refetch()} />
       </div>
     );
@@ -84,8 +96,18 @@ function DatabaseOverview({
               )
             : DESCRIPTION
         }
-        actions={db && <EnvironmentBadge environment={db.environment} />}
+        icon={Database}
+        meta={
+          db && (
+            <>
+              <EnvironmentBadge environment={db.environment} />
+              <ConnectionStatusBadge status={db.status} />
+            </>
+          )
+        }
       />
+
+      {getStarted}
 
       {latestRun && isDiscoveryActive(latestRun) && (
         <Alert tone="info" title="Discovery in progress">
@@ -95,7 +117,7 @@ function DatabaseOverview({
 
       <section aria-labelledby="overview-metrics" className="grid gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="overview-metrics" className="font-semibold">
+          <h2 id="overview-metrics" className="text-base font-semibold tracking-tight">
             Database
           </h2>
           {overview.data?.collectedAt && (
@@ -120,6 +142,7 @@ function DatabaseOverview({
       <div className="grid gap-4 lg:grid-cols-3">
         <SummaryCard
           title="Structure"
+          icon={Network}
           description={
             snapshot ? `Discovered ${formatRelativeTime(snapshot.discoveredAt)}` : "Not discovered yet"
           }
@@ -137,7 +160,12 @@ function DatabaseOverview({
           )}
         </SummaryCard>
 
-        <SummaryCard title="Schema changes" description="Last 7 days" action={links?.changes}>
+        <SummaryCard
+          title="Schema changes"
+          icon={GitCompareArrows}
+          description="Last 7 days"
+          action={links?.changes}
+        >
           {changes ? (
             <dl className="grid gap-2">
               <Fact label="Changes">{changes.total}</Fact>
@@ -154,6 +182,7 @@ function DatabaseOverview({
 
         <SummaryCard
           title="Connection"
+          icon={Cable}
           description={
             db?.lastCheckedAt ? `Tested ${formatRelativeTime(db.lastCheckedAt)}` : "Not tested yet"
           }

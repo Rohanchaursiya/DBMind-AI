@@ -8,3 +8,5 @@ export const SchemaExplorerPage = lazy(() =>
 
 // Hooks other features may compose (small: they do not pull in the diagram).
 export { useSchemaSummary } from "./api/schema";
+export { useSchemaEntities } from "./api/schema";
+export type { EntityKind } from "./api/schema";

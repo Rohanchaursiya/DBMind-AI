@@ -1,8 +1,10 @@
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@dbmind/ui";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, IconTile } from "@dbmind/ui";
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 type SummaryCardProps = {
   title: string;
+  icon?: LucideIcon;
   description?: ReactNode;
   children: ReactNode;
   /** Usually a link to the page with the details. */
@@ -10,12 +12,15 @@ type SummaryCardProps = {
 };
 
 /** Presentational: a titled card of facts with an optional link to more. */
-export function SummaryCard({ title, description, children, action }: SummaryCardProps) {
+export function SummaryCard({ title, icon, description, children, action }: SummaryCardProps) {
   return (
-    <Card aria-label={title} className="flex flex-col">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
+    <Card aria-label={title} className="flex flex-col transition-shadow duration-200 hover:shadow-md">
+      <CardHeader className="flex-row items-start gap-3">
+        {icon && <IconTile icon={icon} size="sm" />}
+        <div className="grid gap-0.5">
+          <CardTitle>{title}</CardTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+        </div>
       </CardHeader>
       <CardContent className="grid flex-1 content-start gap-2 text-sm">{children}</CardContent>
       {action && <CardFooter>{action}</CardFooter>}

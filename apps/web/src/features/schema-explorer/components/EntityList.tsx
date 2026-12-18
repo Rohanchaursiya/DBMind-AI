@@ -1,6 +1,7 @@
 import { Button, cn, Input, Select, Skeleton } from "@dbmind/ui";
 import { Search } from "lucide-react";
 import type { EntityKind, EntitySummary } from "../api/schema";
+import { KIND_STYLES } from "../model/kinds";
 import { KIND_LABELS, KINDS } from "../model/labels";
 
 type EntityListProps = {
@@ -51,7 +52,7 @@ export function EntityList(props: EntityListProps) {
           </option>
         ))}
       </Select>
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-md border bg-surface">
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border bg-surface p-1 shadow-sm">
         {!entities && <Skeleton className="m-2 h-24" />}
         {entities?.length === 0 && <p className="p-3 text-sm text-muted-foreground">Nothing matches.</p>}
         <ul aria-label="Entities">
@@ -61,16 +62,19 @@ export function EntityList(props: EntityListProps) {
                 type="button"
                 aria-current={entity.id === selectedId ? "true" : undefined}
                 className={cn(
-                  "flex w-full flex-col items-start px-3 py-1.5 text-left text-sm hover:bg-muted",
+                  "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted",
                   "aria-[current=true]:bg-primary-subtle aria-[current=true]:text-primary",
                 )}
                 onClick={() => {
                   props.onSelect(entity.id);
                 }}
               >
-                <span className="w-full truncate font-medium">{entity.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {entity.schema} · {KIND_LABELS[entity.kind]}
+                <KindIcon kind={entity.kind} />
+                <span className="grid min-w-0">
+                  <span className="truncate font-mono text-[13px] font-medium">{entity.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {entity.schema} · {KIND_LABELS[entity.kind]}
+                  </span>
                 </span>
               </button>
             </li>
@@ -91,5 +95,14 @@ export function EntityList(props: EntityListProps) {
         )}
       </div>
     </div>
+  );
+}
+
+function KindIcon({ kind }: { kind: EntityKind }) {
+  const { icon: Icon, tone } = KIND_STYLES[kind];
+  return (
+    <span className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-md", tone)}>
+      <Icon aria-hidden className="size-3.5" />
+    </span>
   );
 }

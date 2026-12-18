@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CsrfFilter;
 
 /**
@@ -30,7 +31,10 @@ class SecurityConfig {
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, List<PublicEndpoints> publicEndpoints,
             List<SecurityCustomizer> customizers, ProblemDetailsSecurityHandler problemHandler) throws Exception {
         http
-                .csrf(csrf -> csrf.spa())
+                // Every request authenticates from the access cookie. Spring's default would reset the
+                // CSRF token on each of those "authentications", so the token churned all session and
+                // writes racing other requests were rejected. Stateless double-submit needs no reset.
+                .csrf(csrf -> csrf.spa().sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

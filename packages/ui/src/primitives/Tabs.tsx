@@ -8,7 +8,10 @@ export const Tabs = Primitive.Root;
 export function TabsList({ className, ...props }: ComponentProps<typeof Primitive.List>) {
   return (
     <Primitive.List
-      className={cn("inline-flex h-9 items-center gap-1 rounded-md bg-muted p-1 text-sm", className)}
+      className={cn(
+        "inline-flex h-9 items-center gap-1 rounded-lg border bg-muted/70 p-0.5 text-sm",
+        className,
+      )}
       {...props}
     />
   );
@@ -18,8 +21,8 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Primi
   return (
     <Primitive.Trigger
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-sm px-3 font-medium text-muted-foreground transition-colors [&_svg]:size-4",
-        "hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+        "inline-flex h-7.5 items-center gap-1.5 rounded-md px-3 font-medium text-muted-foreground transition-colors [&_svg]:size-4",
+        "hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-sm",
         className,
       )}
       {...props}

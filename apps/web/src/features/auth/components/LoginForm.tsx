@@ -1,4 +1,4 @@
-import { Alert, Button, FormField, Input } from "@dbmind/ui";
+import { Alert, Button, FormField, Input, PasswordInput } from "@dbmind/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
@@ -37,7 +37,7 @@ export function LoginForm({ onSubmit, forgotPasswordAction }: LoginFormProps) {
         <Input type="email" autoComplete="username" {...register("email")} />
       </FormField>
       <FormField label="Password" error={errors.password?.message}>
-        <Input type="password" autoComplete="current-password" {...register("password")} />
+        <PasswordInput autoComplete="current-password" {...register("password")} />
       </FormField>
       {forgotPasswordAction && <div className="-mt-2 text-right text-sm">{forgotPasswordAction}</div>}
       <Button type="submit" loading={isSubmitting} className="w-full">

@@ -10,7 +10,8 @@ export function Select({ className, children, ...props }: SelectProps) {
     <div className="relative">
       <select
         className={cn(
-          "flex h-9 w-full appearance-none rounded-md border bg-surface py-1 pr-8 pl-3 text-sm shadow-xs",
+          "flex h-9 w-full appearance-none rounded-lg border bg-surface py-1 pr-8 pl-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-150",
+          "hover:border-border-strong focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:outline-none",
           "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
           className,
         )}

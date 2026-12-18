@@ -35,6 +35,19 @@ test("app shell loads and navigates between modules", async ({ page }) => {
 
   await expect(page).toHaveURL(new RegExp(`/w/${WORKSPACE_ID}/schema$`));
   await expect(page.getByRole("heading", { name: "Schema Explorer" })).toBeVisible();
+
+  // The command palette jumps anywhere from the keyboard
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox").fill("usage");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/w/${WORKSPACE_ID}/usage$`));
+  await expect(page.getByText("Coming in Phase 2")).toBeVisible();
+
+  // The sidebar collapses to an icon rail and stays collapsed after a reload
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
 });
 
 test("signed-out visitors are sent to sign-in", async ({ page }) => {

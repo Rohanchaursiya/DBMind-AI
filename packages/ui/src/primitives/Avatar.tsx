@@ -17,7 +17,7 @@ export function Avatar({ name, className }: AvatarProps) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-full bg-primary-subtle text-xs font-semibold text-primary",
+        "inline-flex size-8 items-center justify-center rounded-full bg-brand-gradient text-xs font-semibold text-white shadow-sm",
         className,
       )}
     >

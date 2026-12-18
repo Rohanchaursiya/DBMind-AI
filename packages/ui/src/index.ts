@@ -15,6 +15,7 @@ export {
   DropdownMenuTrigger,
 } from "./primitives/DropdownMenu";
 export { Input, type InputProps } from "./primitives/Input";
+export { PasswordInput } from "./primitives/PasswordInput";
 export { Label, type LabelProps } from "./primitives/Label";
 export { Select, type SelectProps } from "./primitives/Select";
 export { Skeleton } from "./primitives/Skeleton";
@@ -40,3 +41,10 @@ export {
   SidebarItem,
   SidebarSection,
 } from "./layout/Sidebar";
+export { Logo, LogoMark } from "./brand/Logo";
+export { IconTile } from "./primitives/IconTile";
+export { Kbd } from "./primitives/Kbd";
+export { Tooltip, TooltipProvider } from "./primitives/Tooltip";
+export { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./primitives/Dialog";
+export { ProgressRing } from "./primitives/ProgressRing";
+export { useSidebarCollapsed } from "./layout/Sidebar";

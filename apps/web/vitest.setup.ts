@@ -24,6 +24,10 @@ class DOMMatrixReadOnlyStub {
   }
 }
 Object.assign(globalThis, { ResizeObserver: ResizeObserverStub, DOMMatrixReadOnly: DOMMatrixReadOnlyStub });
+// cmdk keeps the selected command in view; jsdom has no layout to scroll.
+Element.prototype.scrollIntoView = function scrollIntoView() {
+  // no-op
+};
 
 // Any request without a handler fails the test, so tests never hit a real network by accident.
 beforeAll(() => {

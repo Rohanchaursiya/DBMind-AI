@@ -6,7 +6,7 @@ export { LoginPage } from "./pages/LoginPage";
 export { RegisterPage } from "./pages/RegisterPage";
 export { VerifyEmailPage } from "./pages/VerifyEmailPage";
 export { AccountMenu } from "./components/AccountMenu";
-export { currentUserQueryOptions, fetchCurrentUser, type CurrentUser } from "./api/session";
+export { currentUserQueryOptions, fetchCurrentUser, useLogout, type CurrentUser } from "./api/session";
 export {
   checkEmailSearchSchema,
   loginSearchSchema,

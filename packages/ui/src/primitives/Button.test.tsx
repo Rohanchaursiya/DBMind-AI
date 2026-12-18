@@ -32,6 +32,6 @@ describe("Button", () => {
     );
     const link = screen.getByRole("link", { name: "Connections" });
     expect(link).toHaveAttribute("href", "/connections");
-    expect(link.className).toContain("bg-primary");
+    expect(link.className).toContain("bg-brand-gradient");
   });
 });

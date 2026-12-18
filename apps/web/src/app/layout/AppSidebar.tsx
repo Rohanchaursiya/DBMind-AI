@@ -1,55 +1,96 @@
 import {
+  Badge,
+  Kbd,
+  Logo,
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarItem,
   SidebarSection,
+  Tooltip,
 } from "@dbmind/ui";
 import { Link } from "@tanstack/react-router";
-import { Database } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ApiVersion } from "@/features/system";
-import { managementNavigation, type NavigationItem, workspaceNavigation } from "../navigation";
+import { toggleSidebar, useSidebarCollapsedPreference } from "@/shared/preferences/sidebar";
+import { NAVIGATION_GROUPS, navigationItems } from "../navigation";
 import { workspaceLayoutRoute } from "../routes/root";
 
 export function AppSidebar() {
   const { workspaceId } = workspaceLayoutRoute.useParams();
+  const collapsed = useSidebarCollapsedPreference();
   return (
-    <Sidebar>
+    <Sidebar collapsed={collapsed}>
       <SidebarHeader>
-        <Database className="size-5 text-primary" aria-hidden />
-        DBMind AI
+        <Link to="/w/$workspaceId" params={{ workspaceId }} search={keepDatabase} aria-label="DBMind AI home">
+          <Logo compact={collapsed} />
+        </Link>
       </SidebarHeader>
       <SidebarContent aria-label="Main">
-        <NavigationSection title="Workspace" items={workspaceNavigation} workspaceId={workspaceId} />
-        <NavigationSection title="Management" items={managementNavigation} workspaceId={workspaceId} />
+        {NAVIGATION_GROUPS.map((group) => {
+          const items = navigationItems.filter((item) => item.group === group.id);
+          const upcoming = items.every((item) => !item.available);
+          return (
+            <SidebarSection
+              key={group.id}
+              title={group.title}
+              aside={
+                upcoming ? <span className="font-medium tracking-normal normal-case">Soon</span> : undefined
+              }
+            >
+              {items.map(({ to, label, shortLabel, icon: Icon, available }) => (
+                <SidebarItem
+                  key={to}
+                  asChild
+                  label={available ? label : `${label} (soon)`}
+                  muted={!available}
+                >
+                  <Link
+                    to={to}
+                    params={{ workspaceId }}
+                    // Only the selected database follows; other search state belongs to the page it was set on
+                    search={keepDatabase}
+                    activeOptions={{ exact: true, includeSearch: false }}
+                  >
+                    <Icon aria-hidden />
+                    {!collapsed && (
+                      <>
+                        <span className="truncate">{shortLabel ?? label}</span>
+                        {!available && !upcoming && (
+                          <Badge className="ml-auto px-1.5 py-0 text-[10px]">Soon</Badge>
+                        )}
+                      </>
+                    )}
+                  </Link>
+                </SidebarItem>
+              ))}
+            </SidebarSection>
+          );
+        })}
       </SidebarContent>
       <SidebarFooter>
-        <ApiVersion />
+        {!collapsed && <ApiVersion />}
+        <Tooltip
+          side="right"
+          content={
+            <>
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"} <Kbd className="bg-transparent">⌘B</Kbd>
+            </>
+          }
+        >
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="ml-auto inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-4"
+          >
+            {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+          </button>
+        </Tooltip>
       </SidebarFooter>
     </Sidebar>
   );
 }
 
-type NavigationSectionProps = { title: string; items: NavigationItem[]; workspaceId: string };
-
-function NavigationSection({ title, items, workspaceId }: NavigationSectionProps) {
-  return (
-    <SidebarSection title={title}>
-      {items.map(({ to, label, icon: Icon }) => (
-        <SidebarItem key={to} asChild>
-          <Link
-            to={to}
-            params={{ workspaceId }}
-            // Only the selected database follows; other search state belongs to the page it was set on
-            search={(prev) => (prev.db ? { db: prev.db } : {})}
-            activeOptions={{ exact: true, includeSearch: false }}
-          >
-            <Icon aria-hidden />
-            {label}
-          </Link>
-        </SidebarItem>
-      ))}
-    </SidebarSection>
-  );
-}
+const keepDatabase = (prev: { db?: string | undefined }) => (prev.db ? { db: prev.db } : {});

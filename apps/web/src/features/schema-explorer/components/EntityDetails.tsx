@@ -1,7 +1,8 @@
 import { formatBytes, formatPercent } from "@/shared/lib/format";
-import { Badge, Button } from "@dbmind/ui";
-import { KeyRound, X } from "lucide-react";
+import { Badge, Button, cn, toast } from "@dbmind/ui";
+import { Copy, KeyRound, X } from "lucide-react";
 import type { EntityDetail, FieldInfo, RelationshipInfo } from "../api/schema";
+import { KIND_STYLES } from "../model/kinds";
 import { formatRowEstimate, KIND_LABELS } from "../model/labels";
 
 type EntityDetailsProps = {
@@ -22,8 +23,14 @@ export function EntityDetails({ entity, onSelect, onClose }: EntityDetailsProps)
     <section aria-label={`Details of ${entity.name}`} className="grid gap-5 text-sm">
       <header className="flex items-start justify-between gap-2">
         <div className="grid gap-1">
-          <p className="text-xs text-muted-foreground">{entity.schema}</p>
-          <h2 className="text-lg font-semibold break-all">{entity.name}</h2>
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <KindBadge kind={entity.kind} />
+            {entity.schema}
+          </p>
+          <h2 className="flex items-center gap-1.5 font-mono text-lg font-semibold break-all">
+            {entity.name}
+            <CopyButton value={`${entity.schema}.${entity.name}`} />
+          </h2>
           <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
           {entity.comment && <p className="text-muted-foreground">{entity.comment}</p>}
         </div>
@@ -41,7 +48,7 @@ export function EntityDetails({ entity, onSelect, onClose }: EntityDetailsProps)
             Inferred from a sample of documents; percentages show how often each field appears.
           </p>
         )}
-        <ul className="grid divide-y rounded-md border">
+        <ul className="grid divide-y overflow-hidden rounded-xl border [&>li:nth-child(even)]:bg-muted/30">
           {entity.fields.map((field) => (
             <FieldRow key={field.name} field={field} />
           ))}
@@ -144,5 +151,32 @@ function Relations({ title, relations, direction, onSelect }: RelationsProps) {
         ))}
       </ul>
     </div>
+  );
+}
+
+function KindBadge({ kind }: { kind: EntityDetail["kind"] }) {
+  const { icon: Icon, tone } = KIND_STYLES[kind];
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium", tone)}>
+      <Icon aria-hidden className="size-3" />
+      {KIND_LABELS[kind]}
+    </span>
+  );
+}
+
+/** Copies a qualified name, e.g. to paste into a query. */
+function CopyButton({ value }: { value: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Copy ${value}`}
+      title="Copy name"
+      onClick={() => {
+        void navigator.clipboard.writeText(value).then(() => toast.success(`Copied ${value}`));
+      }}
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      <Copy aria-hidden className="size-3.5" />
+    </button>
   );
 }

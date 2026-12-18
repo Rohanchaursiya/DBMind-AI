@@ -13,6 +13,7 @@ import {
   toConnectionInput,
 } from "../model/connection-form";
 import { DATABASE_LABELS, ENVIRONMENT_LABELS, ENVIRONMENTS } from "../model/labels";
+import { EngineMark } from "./EngineMark";
 import { ConnectionTestResultPanel } from "./ConnectionTestResultPanel";
 
 type ConnectionFormProps = {
@@ -91,13 +92,14 @@ export function ConnectionForm({
             {(["POSTGRESQL", "MONGODB"] as const).map((option) => (
               <label
                 key={option}
-                className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary-subtle"
+                className="group relative flex cursor-pointer items-center gap-3 rounded-xl border bg-surface p-3.5 shadow-xs transition-[border-color,box-shadow] hover:border-border-strong has-[:checked]:border-primary has-[:checked]:shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary)_15%,transparent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
               >
                 <input
                   type="radio"
                   name="database-type"
                   value={option}
                   checked={type === option}
+                  aria-label={DATABASE_LABELS[option]}
                   onChange={() => {
                     // Start the other database's fields from scratch; keep name, environment and tags.
                     reset({
@@ -105,9 +107,22 @@ export function ConnectionForm({
                       settings: option === "POSTGRESQL" ? emptyPostgres() : emptyMongo(),
                     });
                   }}
-                  className="accent-primary"
+                  // Transparent and covering the card: any click on the card is a click on the radio.
+                  className="absolute inset-0 z-10 cursor-pointer appearance-none rounded-xl opacity-0"
                 />
-                {DATABASE_LABELS[option]}
+                <EngineMark type={option} />
+                <span className="grid gap-0.5">
+                  <span className="text-sm font-semibold">{DATABASE_LABELS[option]}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {option === "POSTGRESQL"
+                      ? "Tables, views, foreign keys"
+                      : "Collections, inferred from documents"}
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className="absolute top-3 right-3 size-4 rounded-full border-2 border-border-strong group-has-[:checked]:border-[5px] group-has-[:checked]:border-primary"
+                />
               </label>
             ))}
           </div>

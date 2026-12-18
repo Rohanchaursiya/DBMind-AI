@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import {
   Button,
   Card,
@@ -39,7 +40,7 @@ export function WorkspaceSettingsPage({ workspaceId, onDeleted }: WorkspaceSetti
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <PageHeader title="Settings" description="Workspace settings." />
+      <PageHeader title="Settings" icon={Settings} description="Name and manage this workspace." />
 
       <Card>
         <CardHeader>

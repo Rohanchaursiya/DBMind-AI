@@ -19,6 +19,7 @@ export function ConnectionsPage({ workspaceId, addAction, renderName }: Connecti
     <div className="mx-auto grid max-w-5xl gap-6">
       <PageHeader
         title="Database connections"
+        icon={Cable}
         description="Connect databases with read-only accounts. Passwords are encrypted and never shown again."
         actions={connections.data?.length ? addAction : undefined}
       />

@@ -17,7 +17,12 @@ export function AccountMenu({ onSignedOut }: AccountMenuProps) {
     <UserMenu
       user={currentUser.data}
       onSignOut={() => {
-        logout.mutate(undefined, { onSettled: onSignedOut });
+        // The promise settles even if this component has re-rendered away (signing out clears every
+        // cached query); a per-call onSettled would then be skipped and the user left on the page.
+        void logout
+          .mutateAsync()
+          .catch(() => undefined)
+          .finally(onSignedOut);
       }}
     />
   );

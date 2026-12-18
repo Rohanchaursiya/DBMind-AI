@@ -61,6 +61,15 @@ class BrowserSessionIT {
 
         assertThat(get("/api/v1/me").body()).contains(email);
 
+        // Authenticated requests must not reset the CSRF token: a token read by the page stays valid
+        // while other requests run (a reset made concurrent writes, e.g. signing out, fail at random).
+        String token = cookie("XSRF-TOKEN").getValue();
+        for (int i = 0; i < 3; i++) {
+            HttpResponse<String> response = get("/api/v1/workspaces");
+            assertThat(response.headers().allValues("Set-Cookie")).noneMatch(c -> c.startsWith("XSRF-TOKEN="));
+        }
+        assertThat(cookie("XSRF-TOKEN").getValue()).isEqualTo(token);
+
         assertThat(post("/api/v1/auth/refresh", "", true).statusCode()).isEqualTo(204);
         assertThat(get("/api/v1/me").statusCode()).isEqualTo(200);
 

@@ -4,14 +4,14 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 const alertVariants = cva(
-  "flex gap-3 rounded-md border p-3 text-sm [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0",
+  "flex gap-3 rounded-xl border p-3.5 text-sm [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       tone: {
-        info: "border-info/30 bg-info/5 [&_svg]:text-info",
-        success: "border-success/30 bg-success/5 [&_svg]:text-success",
-        warning: "border-warning/30 bg-warning/5 [&_svg]:text-warning",
-        danger: "border-destructive/30 bg-destructive/5 [&_svg]:text-destructive",
+        info: "border-info/25 bg-info/8 [&_svg]:text-info",
+        success: "border-success/25 bg-success/8 [&_svg]:text-success",
+        warning: "border-warning/30 bg-warning/8 [&_svg]:text-warning",
+        danger: "border-destructive/25 bg-destructive/8 [&_svg]:text-destructive",
       },
     },
     defaultVariants: { tone: "info" },

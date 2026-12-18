@@ -5,15 +5,19 @@ import { cn } from "../lib/cn";
 import { Spinner } from "./Spinner";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,filter,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-        secondary: "bg-muted text-foreground hover:bg-muted/70",
-        outline: "border bg-surface hover:bg-muted",
-        ghost: "hover:bg-muted",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        /** The main action of a view: the brand gradient, glowing on hover. */
+        primary: "bg-brand-gradient text-white shadow-sm hover:shadow-glow hover:brightness-110",
+        secondary: "bg-muted text-foreground hover:bg-border",
+        /** Tinted brand, for a second emphasised action. */
+        subtle: "bg-primary-subtle text-primary hover:brightness-95 dark:hover:brightness-125",
+        outline: "border bg-surface shadow-xs hover:border-border-strong hover:bg-muted",
+        "gradient-outline": "text-foreground shadow-xs border-brand-gradient hover:shadow-glow",
+        ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
+        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:brightness-110",
       },
       size: {
         sm: "h-8 px-3",

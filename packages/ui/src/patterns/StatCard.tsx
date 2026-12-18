@@ -30,16 +30,29 @@ export function StatCard({
   return (
     <section
       aria-label={label}
-      className={cn("grid content-start gap-1.5 rounded-lg border bg-surface p-4 shadow-xs", className)}
+      className={cn(
+        "group grid content-start gap-2 rounded-xl border bg-surface p-4 shadow-sm transition-[box-shadow,border-color] duration-200 hover:border-border-strong hover:shadow-md",
+        missing && "border-dashed bg-surface/60 shadow-none",
+        className,
+      )}
     >
-      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {Icon && <Icon aria-hidden className="size-4" />}
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        {Icon && (
+          <span
+            className={cn(
+              "inline-flex size-7 items-center justify-center rounded-lg bg-primary-subtle text-primary",
+              missing && "bg-muted text-muted-foreground",
+            )}
+          >
+            <Icon aria-hidden className="size-4" />
+          </span>
+        )}
         {label}
       </p>
       <p
         className={cn(
-          "text-2xl font-semibold tabular-nums",
-          missing && "text-base font-medium text-muted-foreground",
+          "text-2xl font-semibold tracking-tight tabular-nums",
+          missing && "text-base font-medium tracking-normal text-muted-foreground",
         )}
       >
         {missing ? missingLabel : value}

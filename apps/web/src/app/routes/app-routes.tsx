@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ConnectionsPage, EditConnectionPage, NewConnectionPage } from "@/features/connections";
 import { useConnections } from "@/features/connections";
 import { ConnectionDiscovery } from "@/features/discovery";
+import { GetStarted } from "@/features/onboarding";
 import { OverviewPage } from "@/features/overview";
 import { SchemaExplorerPage } from "@/features/schema-explorer";
 import { useCanContribute, useCanManageWorkspace, WorkspaceSettingsPage } from "@/features/workspaces";
@@ -128,6 +129,52 @@ export const overviewRoute = createRoute({
       <OverviewPage
         workspaceId={workspaceId}
         connectionId={db}
+        getStarted={
+          <GetStarted
+            workspaceId={workspaceId}
+            connectionId={db}
+            actions={(subject) => ({
+              connect: (
+                <Button asChild size="sm">
+                  <Link to="/w/$workspaceId/connections/new" params={{ workspaceId }} search={keepDatabase}>
+                    Add a connection
+                  </Link>
+                </Button>
+              ),
+              ...(subject && {
+                test: (
+                  <Button asChild size="sm">
+                    <Link
+                      to="/w/$workspaceId/connections/$connectionId"
+                      params={{ workspaceId, connectionId: subject }}
+                      search={{ db: subject }}
+                    >
+                      Test it
+                    </Link>
+                  </Button>
+                ),
+                discover: (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      to="/w/$workspaceId/connections/$connectionId"
+                      params={{ workspaceId, connectionId: subject }}
+                      search={{ db: subject }}
+                    >
+                      See progress
+                    </Link>
+                  </Button>
+                ),
+                explore: (
+                  <Button asChild size="sm">
+                    <Link to="/w/$workspaceId/schema" params={{ workspaceId }} search={{ db: subject }}>
+                      Start exploring
+                    </Link>
+                  </Button>
+                ),
+              }),
+            })}
+          />
+        }
         links={
           db
             ? {

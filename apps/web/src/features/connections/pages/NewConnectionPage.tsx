@@ -1,3 +1,4 @@
+import { Cable } from "lucide-react";
 import { Card, CardContent, PageHeader } from "@dbmind/ui";
 import { useCreateConnection, useTestConnectionSettings } from "../api/connections";
 import { ConnectionForm } from "../components/ConnectionForm";
@@ -14,7 +15,11 @@ export function NewConnectionPage({ workspaceId, onCreated, onCancel }: NewConne
   const testSettings = useTestConnectionSettings(workspaceId);
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <PageHeader title="Add a connection" description="DBMind only reads metadata and statistics." />
+      <PageHeader
+        title="Add a connection"
+        icon={Cable}
+        description="Use a read-only account. DBMind only reads metadata and statistics, and encrypts the password."
+      />
       <Card>
         <CardContent>
           <ConnectionForm

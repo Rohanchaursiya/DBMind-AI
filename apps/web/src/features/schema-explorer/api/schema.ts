@@ -38,8 +38,8 @@ export const schemaSummaryQueryOptions = (scope: Scope) =>
       ),
   });
 
-export function useSchemaSummary(scope: Scope) {
-  return useQuery(schemaSummaryQueryOptions(scope));
+export function useSchemaSummary(scope: Scope, enabled = true) {
+  return useQuery({ ...schemaSummaryQueryOptions(scope), enabled });
 }
 
 export function useSchemaGraph(scope: Scope, enabled: boolean) {
@@ -56,7 +56,7 @@ export function useSchemaGraph(scope: Scope, enabled: boolean) {
   });
 }
 
-export function useSchemaEntities(scope: Scope, search: string, kind?: EntityKind) {
+export function useSchemaEntities(scope: Scope, search: string, kind?: EntityKind, enabled = true) {
   return useInfiniteQuery(
     infiniteQueryOptions({
       queryKey: schemaKeys.entities(scope, search, kind),
@@ -76,6 +76,7 @@ export function useSchemaEntities(scope: Scope, search: string, kind?: EntityKin
         ),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (page) => page.nextCursor,
+      enabled,
     }),
   );
 }

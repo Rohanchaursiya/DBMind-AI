@@ -37,6 +37,9 @@ export function SchemaDiagram(props: SchemaDiagramProps) {
   );
 }
 
+/** Entities from which the diagram no longer fits comfortably and a minimap helps. */
+const MINIMAP_FROM = 12;
+
 function Diagram({ graph, selectedId, onSelect, toolbar }: SchemaDiagramProps) {
   const [positions, setPositions] = useState<Map<string, { x: number; y: number }>>();
 
@@ -137,7 +140,10 @@ function Diagram({ graph, selectedId, onSelect, toolbar }: SchemaDiagramProps) {
       >
         <Background gap={24} />
         <Controls showInteractive={false} />
-        <MiniMap pannable zoomable />
+        {/* A small diagram fits on screen; the minimap would only cover it. */}
+        {graph.nodes.length >= MINIMAP_FROM && (
+          <MiniMap pannable zoomable style={{ width: 160, height: 110 }} className="hidden xl:block" />
+        )}
       </ReactFlow>
       {toolbar && <div className="absolute top-3 right-3 z-10">{toolbar}</div>}
     </div>

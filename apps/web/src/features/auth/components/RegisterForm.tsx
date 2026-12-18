@@ -1,4 +1,4 @@
-import { Alert, Button, FormField, Input } from "@dbmind/ui";
+import { Alert, Button, FormField, Input, PasswordInput } from "@dbmind/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { applyServerErrors } from "@/shared/forms/server-errors";
@@ -44,7 +44,7 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
         description={`At least ${PASSWORD_MIN} characters. A passphrase works well.`}
         error={errors.password?.message}
       >
-        <Input type="password" autoComplete="new-password" {...register("password")} />
+        <PasswordInput autoComplete="new-password" {...register("password")} />
       </FormField>
       <Button type="submit" loading={isSubmitting} className="w-full">
         Create account
