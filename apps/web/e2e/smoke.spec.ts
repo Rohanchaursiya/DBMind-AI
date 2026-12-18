@@ -49,3 +49,30 @@ test("signed-out visitors are sent to sign-in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page).toHaveURL(/\/login\?redirect=%2Fw%2F.+%2Fschema$/);
 });
+
+test("the theme follows the system, then the user's choice, from the first paint", async ({ page }) => {
+  await stubMeta(page);
+  await page.route("**/api/v1/me", (route) => route.fulfill({ status: 401, json: unauthenticated }));
+  await page.route("**/api/v1/auth/refresh", (route) =>
+    route.fulfill({ status: 401, json: { ...unauthenticated, code: "auth.session_expired" } }),
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  // Records the theme class as soon as the page is parsed, before the app has loaded.
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      (window as unknown as { firstPaintDark: boolean }).firstPaintDark =
+        document.documentElement.classList.contains("dark");
+    });
+  });
+  const firstPaintDark = () =>
+    page.evaluate(() => (window as unknown as { firstPaintDark: boolean }).firstPaintDark);
+
+  await page.goto("/login");
+  expect(await firstPaintDark()).toBe(true); // the system prefers dark
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+  await page.reload();
+  expect(await firstPaintDark()).toBe(false); // the choice wins over the system, with no flash
+  await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
+});

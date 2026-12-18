@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { useState } from "react";
 import { createQueryClient } from "@/shared/api/query-client";
+import { useTheme } from "@/shared/theme";
 import { createAppRouter } from "./router";
 
 /** Composition root: creates the app-wide services once and wires them together. */
@@ -24,11 +25,12 @@ function createServices() {
 
 export function App() {
   const [{ queryClient, router }] = useState(createServices);
+  const { theme } = useTheme();
 
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-      <Toaster />
+      <Toaster theme={theme} />
     </QueryClientProvider>
   );
 }

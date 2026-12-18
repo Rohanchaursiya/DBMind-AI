@@ -1,7 +1,9 @@
+import { ThemeToggle } from "@dbmind/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { AccountMenu } from "@/features/auth";
 import { CurrentDatabaseSelector } from "@/features/connections";
 import { CurrentWorkspaceSwitcher, useCanManageWorkspace } from "@/features/workspaces";
+import { useTheme } from "@/shared/theme";
 import { workspaceLayoutRoute } from "../routes/root";
 
 export function TopBar() {
@@ -9,6 +11,7 @@ export function TopBar() {
   const { workspaceId } = workspaceLayoutRoute.useParams();
   const { db } = workspaceLayoutRoute.useSearch();
   const canManage = useCanManageWorkspace(workspaceId);
+  const { theme, toggleTheme } = useTheme();
   return (
     <header className="flex h-14 items-center gap-3 border-b bg-surface px-6">
       <CurrentWorkspaceSwitcher
@@ -32,7 +35,8 @@ export function TopBar() {
         }
         onAdd={() => void navigate({ to: "/w/$workspaceId/connections/new", params: { workspaceId } })}
       />
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
         <AccountMenu onSignedOut={() => void navigate({ to: "/login" })} />
       </div>
     </header>
