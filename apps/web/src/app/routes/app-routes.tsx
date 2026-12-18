@@ -111,10 +111,13 @@ export const schemaRoute = createRoute({
   getParentRoute: () => workspaceLayoutRoute,
   path: "schema",
   // The selected entity is part of the URL, so a link can point at one table.
-  validateSearch: z.object({ entity: z.string().optional() }),
+  validateSearch: z.object({
+    entity: z.string().optional(),
+    view: z.enum(["diagram", "changes"]).optional(),
+  }),
   component: function SchemaRoute() {
     const { workspaceId } = schemaRoute.useParams();
-    const { db, entity } = schemaRoute.useSearch();
+    const { db, entity, view } = schemaRoute.useSearch();
     const navigate = useNavigate();
     const connection = useConnections(workspaceId).data?.find((candidate) => candidate.id === db);
     return (
@@ -126,6 +129,17 @@ export const schemaRoute = createRoute({
           selectedEntityId={entity}
           onSelectEntity={(id) =>
             void navigate({ to: ".", search: (prev) => ({ ...prev, entity: id }), replace: true })
+          }
+          view={view}
+          onViewChange={(nextView, entityId) =>
+            void navigate({
+              to: ".",
+              search: (prev) => ({
+                ...prev,
+                view: nextView === "diagram" ? undefined : nextView,
+                ...(entityId ? { entity: entityId } : {}),
+              }),
+            })
           }
           discoverAction={
             db && (

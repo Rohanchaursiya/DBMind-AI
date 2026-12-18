@@ -240,3 +240,98 @@ describe("schema explorer", () => {
     });
   });
 });
+
+describe("schema changes", () => {
+  const changes: Schemas["SchemaChangeInfo"][] = [
+    {
+      id: "0190c2b6-0000-7000-8000-00000000c001",
+      detectedAt: new Date().toISOString(),
+      snapshotId: "0190c2b6-0000-7000-8000-00000000b002",
+      type: "FIELD_ADDED",
+      schema: "public",
+      entity: "customers",
+      entityId: ids.customers,
+      item: "phone",
+      after: "text",
+      breaking: false,
+    },
+    {
+      id: "0190c2b6-0000-7000-8000-00000000c002",
+      detectedAt: new Date().toISOString(),
+      snapshotId: "0190c2b6-0000-7000-8000-00000000b002",
+      type: "ENTITY_REMOVED",
+      schema: "public",
+      entity: "legacy_users",
+      before: "TABLE",
+      breaking: true,
+    },
+    {
+      id: "0190c2b6-0000-7000-8000-00000000c003",
+      detectedAt: "2026-12-01T09:00:00Z",
+      snapshotId: "0190c2b6-0000-7000-8000-00000000b001",
+      type: "FIELD_TYPE_CHANGED",
+      schema: "public",
+      entity: "orders",
+      entityId: ids.orders,
+      item: "total",
+      before: "integer",
+      after: "numeric",
+      breaking: true,
+    },
+  ];
+
+  it("lists changes by discovery, flags breaking ones, and opens entities in the diagram", async () => {
+    discovered();
+    server.use(http.get(`${base}/schema/changes`, () => HttpResponse.json({ items: changes })));
+    const user = userEvent.setup();
+    const { router } = renderAppAt(at());
+
+    await user.click(await screen.findByRole("tab", { name: "Changes" }));
+    expect(router.state.location.search).toMatchObject({ view: "changes" });
+
+    const groups = await screen.findAllByRole("region", { name: /Changes found/ });
+    expect(groups).toHaveLength(2);
+    expect(within(groups[0]!).getByText("1 breaking change")).toBeInTheDocument();
+    expect(within(groups[0]!).getByText(/Field phone added/)).toBeInTheDocument();
+    expect(within(groups[0]!).getByText(/Dropped/)).toBeInTheDocument();
+    expect(within(groups[1]!).getByText("integer → numeric")).toBeInTheDocument();
+
+    await user.click(within(groups[0]!).getByRole("button", { name: "customers" }));
+
+    expect(await screen.findByRole("region", { name: "Details of customers" })).toBeInTheDocument();
+    expect(router.state.location.search).toMatchObject({ entity: ids.customers });
+    expect(router.state.location.search).not.toHaveProperty("view");
+  });
+
+  it("keeps page state on this page: other pages and databases start fresh", async () => {
+    discovered();
+    server.use(http.get(`${base}/schema/changes`, () => HttpResponse.json({ items: [] })));
+    renderAppAt(inWorkspace(`/schema?db=${connectionFixture.id}&view=changes&entity=${ids.orders}`));
+
+    const overview = await screen.findByRole("link", { name: "Overview" });
+    expect(new URL(overview.getAttribute("href") ?? "", "http://x").search).toBe(
+      `?db=${connectionFixture.id}`,
+    );
+  });
+
+  it("asks the API for the chosen time range", async () => {
+    discovered();
+    const fromParams: (string | null)[] = [];
+    server.use(
+      http.get(`${base}/schema/changes`, ({ request }) => {
+        fromParams.push(new URL(request.url).searchParams.get("from"));
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    const user = userEvent.setup();
+    renderAppAt(inWorkspace(`/schema?db=${connectionFixture.id}&view=changes`));
+
+    expect(await screen.findByText("No changes")).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Time range" }), "all");
+
+    await waitFor(() => {
+      expect(fromParams.at(-1)).toBeNull();
+    });
+    expect(fromParams[0]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+});

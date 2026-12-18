@@ -63,6 +63,13 @@ public class SchemaQueries {
                 .orElseGet(() -> new Graph(List.of(), List.of(), false));
     }
 
+    @Transactional(readOnly = true)
+    public CursorPage<SchemaViews.Change> changes(UUID workspaceId, UUID connectionId,
+            SchemaSnapshots.ChangeFilter filter, PageQuery page) {
+        requireConnection(workspaceId, connectionId);
+        return snapshots.changes(connectionId, filter, page);
+    }
+
     private void requireConnection(UUID workspaceId, UUID connectionId) {
         access.require(workspaceId, WorkspaceRole.VIEWER);
         if (!connections.exists(workspaceId, connectionId)) {

@@ -19,6 +19,11 @@ public interface SchemaSnapshots {
 
     Graph graph(UUID snapshotId, int maxNodes);
 
+    CursorPage<SchemaViews.Change> changes(UUID connectionId, ChangeFilter filter, PageQuery page);
+
     /** @param kind null for every kind */
     record EntityFilter(String search, String kind) {}
+
+    /** Detected at or after {@code from}, and before {@code to}; either may be null. */
+    record ChangeFilter(java.time.Instant from, java.time.Instant to) {}
 }

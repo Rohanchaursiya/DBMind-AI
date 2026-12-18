@@ -1,6 +1,7 @@
 package ai.dbmind.api.schema.web;
 
 import ai.dbmind.api.schema.application.SchemaQueries;
+import ai.dbmind.api.schema.application.SchemaSnapshots;
 import ai.dbmind.api.schema.application.SchemaSnapshots.EntityFilter;
 import ai.dbmind.api.schema.application.SchemaViews;
 import ai.dbmind.api.shared.pagination.CursorPage;
@@ -11,6 +12,9 @@ import ai.dbmind.contract.model.EntityRefInfo;
 import ai.dbmind.contract.model.GraphEdge;
 import ai.dbmind.contract.model.GraphNode;
 import ai.dbmind.contract.model.RelationshipOrigin;
+import ai.dbmind.contract.model.SchemaChangeInfo;
+import ai.dbmind.contract.model.SchemaChangePage;
+import ai.dbmind.contract.model.SchemaChangeType;
 import ai.dbmind.contract.model.SchemaEntityDetail;
 import ai.dbmind.contract.model.SchemaEntityPage;
 import ai.dbmind.contract.model.SchemaEntitySummary;
@@ -21,6 +25,7 @@ import ai.dbmind.contract.model.SchemaRelationshipInfo;
 import ai.dbmind.contract.model.SchemaSummary;
 import ai.dbmind.contract.model.SnapshotInfo;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +80,19 @@ class SchemaController implements SchemaApi {
                         e.targetFields(), RelationshipOrigin.fromValue(e.origin()), e.name(),
                         decimal(e.confidence()))).toList(),
                 graph.truncated()));
+    }
+
+    @Override
+    public ResponseEntity<SchemaChangePage> listSchemaChanges(UUID workspaceId, UUID connectionId, OffsetDateTime from,
+            OffsetDateTime to, Integer limit, String cursor) {
+        CursorPage<SchemaViews.Change> page = queries.changes(workspaceId, connectionId,
+                new SchemaSnapshots.ChangeFilter(from == null ? null : from.toInstant(), to == null ? null : to.toInstant()),
+                PageQuery.of(limit, cursor));
+        return ResponseEntity.ok(new SchemaChangePage(page.nextCursor(), page.items().stream()
+                .map(c -> new SchemaChangeInfo(c.id(), c.detectedAt().atOffset(ZoneOffset.UTC), c.snapshotId(),
+                        SchemaChangeType.fromValue(c.type()), c.schema(), c.entity(), c.entityId(), c.item(), c.before(),
+                        c.after(), c.breaking()))
+                .toList()));
     }
 
     private static SchemaEntitySummary summary(SchemaViews.Entity e) {

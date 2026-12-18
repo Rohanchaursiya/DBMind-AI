@@ -591,6 +591,39 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/changes:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [schema]
+      operationId: listSchemaChanges
+      summary: How the structure changed between discoveries, newest first
+      parameters:
+        - name: from
+          in: query
+          description: Only changes detected at or after this time.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Only changes detected before this time.
+          schema:
+            type: string
+            format: date-time
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchemaChangePage"
+        default:
+          $ref: "#/components/responses/Problem"
+
   /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/graph:
     parameters:
       - $ref: "#/components/parameters/WorkspaceId"
@@ -1268,6 +1301,72 @@ components:
               description: Other entities' fields that point at this one.
               items:
                 $ref: "#/components/schemas/SchemaRelationshipInfo"
+
+    SchemaChangeType:
+      type: string
+      enum:
+        - ENTITY_ADDED
+        - ENTITY_REMOVED
+        - ENTITY_KIND_CHANGED
+        - FIELD_ADDED
+        - FIELD_REMOVED
+        - FIELD_TYPE_CHANGED
+        - FIELD_NULLABILITY_CHANGED
+        - FIELD_DEFAULT_CHANGED
+        - FIELD_PRIMARY_KEY_CHANGED
+        - INDEX_ADDED
+        - INDEX_REMOVED
+        - INDEX_CHANGED
+        - RELATIONSHIP_ADDED
+        - RELATIONSHIP_REMOVED
+
+    SchemaChangeInfo:
+      type: object
+      required: [id, detectedAt, snapshotId, type, schema, entity, breaking]
+      properties:
+        id:
+          type: string
+          format: uuid
+        detectedAt:
+          type: string
+          format: date-time
+        snapshotId:
+          type: string
+          format: uuid
+          description: The snapshot that introduced the change; changes found together share it.
+        type:
+          $ref: "#/components/schemas/SchemaChangeType"
+        schema:
+          type: string
+        entity:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+          description: The entity in the latest snapshot, when it still exists (to open it in the diagram).
+        item:
+          type: string
+          description: The field, index or relationship concerned.
+        before:
+          type: string
+        after:
+          type: string
+        breaking:
+          type: boolean
+          description: >
+            Queries written for the old structure may fail: something was removed or retyped, or a
+            field became required.
+
+    SchemaChangePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/SchemaChangeInfo"
 
     GraphNode:
       type: object

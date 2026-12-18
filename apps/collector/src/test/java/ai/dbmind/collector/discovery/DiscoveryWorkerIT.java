@@ -151,6 +151,45 @@ class DiscoveryWorkerIT {
     }
 
     @Test
+    void changesBetweenDiscoveriesAreRecorded() throws Exception {
+        UUID connection = postgresConnection(CUSTOMER_DB.getHost(), "reader-pw");
+        queueRun(connection);
+        worker.pollOnce();
+        assertThat(changesOf(connection)).as("the first snapshot is the baseline").isEmpty();
+
+        try (var conn = DriverManager.getConnection(CUSTOMER_DB.getJdbcUrl(), CUSTOMER_DB.getUsername(),
+                CUSTOMER_DB.getPassword()); var st = conn.createStatement()) {
+            st.execute("""
+                    CREATE TABLE invoices (id bigint PRIMARY KEY);
+                    ALTER TABLE customers ADD COLUMN phone text;
+                    CREATE INDEX customers_phone_idx ON customers (phone);
+                    """);
+        }
+        try {
+            UUID run = queueRun(connection);
+            worker.pollOnce();
+
+            assertThat(run(run)).containsEntry("changed", true);
+            assertThat(changesOf(connection)).containsExactly(
+                    "customers:FIELD_ADDED:phone:false",
+                    "customers:INDEX_ADDED:customers_phone_idx:false",
+                    "invoices:ENTITY_ADDED:null:false");
+        } finally {
+            try (var conn = DriverManager.getConnection(CUSTOMER_DB.getJdbcUrl(), CUSTOMER_DB.getUsername(),
+                    CUSTOMER_DB.getPassword()); var st = conn.createStatement()) {
+                st.execute("DROP TABLE invoices; ALTER TABLE customers DROP COLUMN phone;");
+            }
+        }
+    }
+
+    private java.util.List<String> changesOf(UUID connection) {
+        return jdbc.sql("""
+                SELECT entity_name || ':' || change_type || ':' || coalesce(item, 'null') || ':' || breaking
+                FROM schema_changes WHERE connection_id = ? ORDER BY detected_at, position""")
+                .param(connection).query(String.class).list();
+    }
+
+    @Test
     void aWrongPasswordFailsTheRunWithoutRevealingIt() {
         UUID connection = postgresConnection(CUSTOMER_DB.getHost(), "not-the-password");
         UUID run = queueRun(connection);

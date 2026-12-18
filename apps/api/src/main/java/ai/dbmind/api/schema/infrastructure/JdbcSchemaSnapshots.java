@@ -1,6 +1,7 @@
 package ai.dbmind.api.schema.infrastructure;
 
 import ai.dbmind.api.schema.application.SchemaSnapshots;
+import ai.dbmind.api.schema.application.SchemaViews.Change;
 import ai.dbmind.api.schema.application.SchemaViews.Edge;
 import ai.dbmind.api.schema.application.SchemaViews.Entity;
 import ai.dbmind.api.schema.application.SchemaViews.EntityDetail;
@@ -142,6 +143,50 @@ class JdbcSchemaSnapshots implements SchemaSnapshots {
                         List.copyOf(keyFields.getOrDefault(e.id(), Set.of()))))
                 .toList();
         return new Graph(nodes, edges, truncated);
+    }
+
+    @Override
+    public CursorPage<Change> changes(UUID connectionId, ChangeFilter filter, PageQuery page) {
+        var sql = new StringBuilder("""
+                SELECT c.id, c.detected_at, c.snapshot_id, c.change_type, c.schema_name, c.entity_name, c.item,
+                       c.before_value, c.after_value, c.breaking, c.position, current_entity.id AS entity_id
+                FROM schema_changes c
+                LEFT JOIN schema_entities current_entity
+                       ON current_entity.snapshot_id = (SELECT id FROM schema_snapshots WHERE connection_id = :connection
+                                                        ORDER BY discovered_at DESC LIMIT 1)
+                      AND current_entity.schema_name = c.schema_name AND current_entity.name = c.entity_name
+                WHERE c.connection_id = :connection""");
+        var params = new HashMap<String, Object>();
+        params.put("connection", connectionId);
+        if (filter.from() != null) {
+            sql.append(" AND c.detected_at >= :from");
+            params.put("from", java.sql.Timestamp.from(filter.from()));
+        }
+        if (filter.to() != null) {
+            sql.append(" AND c.detected_at < :to");
+            params.put("to", java.sql.Timestamp.from(filter.to()));
+        }
+        if (page.cursor() != null) {
+            // Newest first; within one detection, in the order the diff produced.
+            String[] position = page.cursor().split(CURSOR_SEPARATOR, 3);
+            sql.append(" AND (c.detected_at < :afterAt")
+                    .append(" OR (c.detected_at = :afterAt AND (c.position, c.id) > (:afterPosition, :afterId)))");
+            params.put("afterAt", java.sql.Timestamp.from(java.time.Instant.parse(position[0])));
+            params.put("afterPosition", Integer.parseInt(position[1]));
+            params.put("afterId", UUID.fromString(position[2]));
+        }
+        sql.append(" ORDER BY c.detected_at DESC, c.position, c.id LIMIT :fetch");
+        params.put("fetch", page.fetchSize());
+
+        List<Change> rows = jdbc.sql(sql.toString()).params(params)
+                .query((rs, row) -> new Change(rs.getObject("id", UUID.class), rs.getTimestamp("detected_at").toInstant(),
+                        rs.getObject("snapshot_id", UUID.class), rs.getString("change_type"), rs.getString("schema_name"),
+                        rs.getString("entity_name"), rs.getObject("entity_id", UUID.class), rs.getString("item"),
+                        rs.getString("before_value"), rs.getString("after_value"), rs.getBoolean("breaking"),
+                        rs.getInt("position")))
+                .list();
+        return CursorPage.from(rows, page, change -> change.detectedAt() + CURSOR_SEPARATOR + change.position()
+                + CURSOR_SEPARATOR + change.id());
     }
 
     private List<Field> fields(UUID entityId) {

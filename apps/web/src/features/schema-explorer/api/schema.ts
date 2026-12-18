@@ -10,6 +10,7 @@ export type EntitySummary = Schemas["SchemaEntitySummary"];
 export type EntityDetail = Schemas["SchemaEntityDetail"];
 export type FieldInfo = Schemas["SchemaFieldInfo"];
 export type RelationshipInfo = Schemas["SchemaRelationshipInfo"];
+export type SchemaChange = Schemas["SchemaChangeInfo"];
 
 type Scope = { workspaceId: string; connectionId: string };
 
@@ -23,6 +24,7 @@ export const schemaKeys = {
   entities: (scope: Scope, search: string, kind?: EntityKind) =>
     [...schemaKeys.all(scope), "entities", { search, kind }] as const,
   entity: (scope: Scope, entityId: string) => [...schemaKeys.all(scope), "entity", entityId] as const,
+  changes: (scope: Scope, from?: string) => [...schemaKeys.all(scope), "changes", { from }] as const,
 };
 
 export const schemaSummaryQueryOptions = (scope: Scope) =>
@@ -89,4 +91,23 @@ export function useSchemaEntity(scope: Scope, entityId: string) {
       ),
     staleTime: 5 * 60_000,
   });
+}
+
+export function useSchemaChanges(scope: Scope, from?: string) {
+  return useInfiniteQuery(
+    infiniteQueryOptions({
+      queryKey: schemaKeys.changes(scope, from),
+      queryFn: ({ pageParam }) =>
+        unwrap(
+          api.GET("/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/changes", {
+            params: {
+              path: path(scope),
+              query: { limit: 100, ...(from ? { from } : {}), ...(pageParam ? { cursor: pageParam } : {}) },
+            },
+          }),
+        ),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (page) => page.nextCursor,
+    }),
+  );
 }
