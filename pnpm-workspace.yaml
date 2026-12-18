@@ -80,3 +80,6 @@ minimumReleaseAgeExclude:
 allowBuilds:
   esbuild: true
   "@tanstack/react-router": false
+permissions:
+  "@tanstack/react-router":
+    skills: false

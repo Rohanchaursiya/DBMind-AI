@@ -17,7 +17,7 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       ai: ${{ steps.filter.outputs.ai }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -46,8 +46,8 @@ jobs:
     if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -60,8 +60,8 @@ jobs:
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: corepack enable && pnpm install --frozen-lockfile
@@ -79,23 +79,23 @@ jobs:
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.java == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm --filter @dbmind/web exec playwright install --with-deps chromium
-      - name: Start API, database and Mailpit
+      - name: Start the API, collector, databases and Mailpit
         run: |
           docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db redis mailpit sample-postgres sample-mongo api collector
-          timeout 180 sh -c 'until curl -sf http://localhost:8080/actuator/health; do sleep 3; done'
+          timeout 180 sh -c 'until curl -sf http://localhost:8080/actuator/health && curl -sf http://localhost:8081/actuator/health; do sleep 3; done'
       - run: pnpm test:e2e
         env:
           E2E_FULL_STACK: "1"
       - name: API logs
         if: failure()
         run: docker compose -f infra/docker/compose.yml logs api collector
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: playwright-report
@@ -110,7 +110,7 @@ jobs:
       run:
         working-directory: apps/ai
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - run: uv run ruff check . && uv run ruff format --check .

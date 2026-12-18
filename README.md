@@ -84,13 +84,17 @@ make test        # unit and integration tests for all apps
 make test-e2e    # Playwright tests (browser smoke tests)
 ```
 
-The full-stack Playwright tests (for example sign-up through to the verification email) need the
-API, its database and Mailpit:
+The full-stack Playwright journey (sign-up through discovery, Schema Explorer, change history
+and the Overview) needs the whole stack: the API, the collector, their database, Redis, Mailpit
+and both sample databases:
 
 ```bash
-docker compose -f infra/docker/compose.yml --profile apps up -d --build app-db mailpit api
+docker compose -f infra/docker/compose.yml --profile apps up -d --build
 E2E_FULL_STACK=1 pnpm test:e2e
 ```
+
+Without `E2E_FULL_STACK=1` the journey is reported as skipped, not passed. It adds a column to
+the sample Postgres database to test change history, and removes it afterwards.
 
 Playwright starts its own dev server. If `pnpm dev` is already running, point the tests at it
 instead (Vite allows only one dev server per project): `E2E_BASE_URL=http://localhost:5173`.
