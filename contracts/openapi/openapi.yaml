@@ -26,6 +26,8 @@ tags:
     description: Reading a connected database's structure, in the background
   - name: schema
     description: The latest discovered structure of a connection, for exploring
+  - name: overview
+    description: Size, counts and activity of a connected database
 
 paths:
   /api/v1/meta:
@@ -624,6 +626,27 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /api/v1/workspaces/{workspaceId}/connections/{connectionId}/overview:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/ConnectionId"
+    get:
+      tags: [overview]
+      operationId: getDatabaseOverview
+      summary: The latest statistics of a connected database
+      description: >
+        Every metric is always listed. One that has not been measured says why (status and reason)
+        instead of showing zero. Statistics are read with each successful discovery.
+      responses:
+        "200":
+          description: The overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatabaseOverview"
+        default:
+          $ref: "#/components/responses/Problem"
+
   /api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/graph:
     parameters:
       - $ref: "#/components/parameters/WorkspaceId"
@@ -1133,13 +1156,30 @@ components:
 
     SchemaSummary:
       type: object
-      required: [connectionId]
+      required: [connectionId, recentChanges]
       properties:
         connectionId:
           type: string
           format: uuid
         snapshot:
           $ref: "#/components/schemas/SnapshotInfo"
+        recentChanges:
+          $ref: "#/components/schemas/RecentChanges"
+
+    RecentChanges:
+      type: object
+      description: Changes detected in the last 7 days.
+      required: [since, total, breaking]
+      properties:
+        since:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+        breaking:
+          type: integer
+          minimum: 0
 
     SnapshotInfo:
       type: object
@@ -1367,6 +1407,56 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/SchemaChangeInfo"
+
+    DatabaseOverview:
+      type: object
+      required: [connectionId, metrics]
+      properties:
+        connectionId:
+          type: string
+          format: uuid
+        collectedAt:
+          type: string
+          format: date-time
+          description: When the statistics were read; absent before the first successful discovery.
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/Metric"
+
+    Metric:
+      type: object
+      required: [key, unit, status]
+      properties:
+        key:
+          $ref: "#/components/schemas/MetricKey"
+        unit:
+          $ref: "#/components/schemas/MetricUnit"
+        status:
+          $ref: "#/components/schemas/MetricStatus"
+        value:
+          type: number
+          format: double
+          description: Present exactly when the status is AVAILABLE.
+        reason:
+          type: string
+          description: Why the metric has no value, in words a user can act on.
+
+    MetricKey:
+      type: string
+      enum: [DATABASE_SIZE, INDEX_SIZE, INDEX_COUNT, ESTIMATED_ROWS, CONNECTIONS, CACHE_HIT_RATIO, UPTIME]
+
+    MetricUnit:
+      type: string
+      description: RATIO is between 0 and 1.
+      enum: [BYTES, COUNT, RATIO, SECONDS]
+
+    MetricStatus:
+      type: string
+      description: >
+        AVAILABLE has a value. UNAVAILABLE could be measured but was not (missing permission, no
+        data yet). NOT_SUPPORTED cannot be measured on this engine.
+      enum: [AVAILABLE, UNAVAILABLE, NOT_SUPPORTED]
 
     GraphNode:
       type: object

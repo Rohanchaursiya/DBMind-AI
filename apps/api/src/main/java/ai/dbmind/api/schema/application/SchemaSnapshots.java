@@ -21,6 +21,8 @@ public interface SchemaSnapshots {
 
     CursorPage<SchemaViews.Change> changes(UUID connectionId, ChangeFilter filter, PageQuery page);
 
+    SchemaViews.ChangeCounts changeCounts(UUID connectionId, java.time.Instant since);
+
     /** @param kind null for every kind */
     record EntityFilter(String search, String kind) {}
 

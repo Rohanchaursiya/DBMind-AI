@@ -2,6 +2,7 @@ package ai.dbmind.api.schema.application;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Read models of a snapshot, shaped for the explorer rather than for storage. */
@@ -10,6 +11,11 @@ public final class SchemaViews {
     private SchemaViews() {}
 
     public record Snapshot(UUID id, Instant discoveredAt, int entityCount, int relationshipCount, boolean truncated) {}
+
+    /** @param snapshot absent before the first discovery */
+    public record Summary(Optional<Snapshot> snapshot, ChangeCounts recentChanges) {}
+
+    public record ChangeCounts(Instant since, int total, int breaking) {}
 
     public record Entity(UUID id, String schema, String name, String kind, Long estimatedRows, Long sizeBytes,
             int fieldCount, String comment) {}

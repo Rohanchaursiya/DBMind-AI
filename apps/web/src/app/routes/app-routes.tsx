@@ -6,11 +6,15 @@ import { z } from "zod";
 import { ConnectionsPage, EditConnectionPage, NewConnectionPage } from "@/features/connections";
 import { useConnections } from "@/features/connections";
 import { ConnectionDiscovery } from "@/features/discovery";
+import { OverviewPage } from "@/features/overview";
 import { SchemaExplorerPage } from "@/features/schema-explorer";
 import { useCanContribute, useCanManageWorkspace, WorkspaceSettingsPage } from "@/features/workspaces";
 import { type ModuleRoutePath, navigationItem } from "../navigation";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
 import { workspaceLayoutRoute } from "./root";
+
+/** Keeps the database selected in the top bar, and nothing else, when moving to another page. */
+const keepDatabase = (prev: { db?: string | undefined }) => (prev.db ? { db: prev.db } : {});
 
 /** A module that is not built yet. Each feature replaces its placeholder with real routes. */
 function placeholderRoute<const TPath extends string>(path: TPath, to: ModuleRoutePath) {
@@ -44,7 +48,7 @@ export const connectionsRoute = createRoute({
         addAction={
           canManage && (
             <Button asChild>
-              <Link to="/w/$workspaceId/connections/new" params={{ workspaceId }}>
+              <Link to="/w/$workspaceId/connections/new" params={{ workspaceId }} search={keepDatabase}>
                 <Plus aria-hidden /> Add connection
               </Link>
             </Button>
@@ -54,6 +58,8 @@ export const connectionsRoute = createRoute({
           <Link
             to="/w/$workspaceId/connections/$connectionId"
             params={{ workspaceId, connectionId: connection.id }}
+            // Opening a connection selects its database, so the other modules show it next.
+            search={{ db: connection.id }}
             className="hover:underline"
           >
             {connection.name}
@@ -70,7 +76,8 @@ export const newConnectionRoute = createRoute({
   component: function NewConnectionRoute() {
     const { workspaceId } = newConnectionRoute.useParams();
     const navigate = useNavigate();
-    const toList = () => void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId } });
+    const toList = () =>
+      void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId }, search: keepDatabase });
     return (
       <NewConnectionPage
         workspaceId={workspaceId}
@@ -99,10 +106,64 @@ export const editConnectionRoute = createRoute({
         workspaceId={workspaceId}
         connectionId={connectionId}
         canManage={useCanManageWorkspace(workspaceId)}
-        onDone={() => void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId } })}
+        onDone={() =>
+          void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId }, search: keepDatabase })
+        }
+        // A deleted database can no longer be the selected one.
+        onDeleted={() => void navigate({ to: "/w/$workspaceId/connections", params: { workspaceId } })}
       >
         <ConnectionDiscovery workspaceId={workspaceId} connectionId={connectionId} canStart={canContribute} />
       </EditConnectionPage>
+    );
+  },
+});
+
+export const overviewRoute = createRoute({
+  getParentRoute: () => workspaceLayoutRoute,
+  path: "/",
+  component: function OverviewRoute() {
+    const { workspaceId } = overviewRoute.useParams();
+    const { db } = overviewRoute.useSearch();
+    return (
+      <OverviewPage
+        workspaceId={workspaceId}
+        connectionId={db}
+        links={
+          db
+            ? {
+                schema: (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/w/$workspaceId/schema" params={{ workspaceId }} search={{ db }}>
+                      Explore the schema
+                    </Link>
+                  </Button>
+                ),
+                changes: (
+                  <Button asChild variant="outline" size="sm">
+                    <Link
+                      to="/w/$workspaceId/schema"
+                      params={{ workspaceId }}
+                      search={{ db, view: "changes" }}
+                    >
+                      See all changes
+                    </Link>
+                  </Button>
+                ),
+                connection: (
+                  <Button asChild variant="outline" size="sm">
+                    <Link
+                      to="/w/$workspaceId/connections/$connectionId"
+                      params={{ workspaceId, connectionId: db }}
+                      search={{ db }}
+                    >
+                      Open the connection
+                    </Link>
+                  </Button>
+                ),
+              }
+            : undefined
+        }
+      />
     );
   },
 });
@@ -160,7 +221,7 @@ export const schemaRoute = createRoute({
 });
 
 export const appRoutes = [
-  placeholderRoute("/", "/w/$workspaceId"),
+  overviewRoute,
   schemaRoute,
   placeholderRoute("usage", "/w/$workspaceId/usage"),
   placeholderRoute("users", "/w/$workspaceId/users"),

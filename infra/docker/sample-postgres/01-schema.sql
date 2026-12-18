@@ -49,3 +49,6 @@ CREATE ROLE dbmind_reader LOGIN PASSWORD 'reader';
 GRANT pg_monitor TO dbmind_reader;
 GRANT USAGE ON SCHEMA public TO dbmind_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO dbmind_reader;
+
+-- Row estimates come from the planner statistics that autovacuum keeps in a real database.
+ANALYZE;

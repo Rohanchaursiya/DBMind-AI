@@ -11,6 +11,7 @@ import ai.dbmind.contract.model.EntityKind;
 import ai.dbmind.contract.model.EntityRefInfo;
 import ai.dbmind.contract.model.GraphEdge;
 import ai.dbmind.contract.model.GraphNode;
+import ai.dbmind.contract.model.RecentChanges;
 import ai.dbmind.contract.model.RelationshipOrigin;
 import ai.dbmind.contract.model.SchemaChangeInfo;
 import ai.dbmind.contract.model.SchemaChangePage;
@@ -42,11 +43,14 @@ class SchemaController implements SchemaApi {
 
     @Override
     public ResponseEntity<SchemaSummary> getSchemaSummary(UUID workspaceId, UUID connectionId) {
-        SnapshotInfo snapshot = queries.summary(workspaceId, connectionId)
+        SchemaViews.Summary summary = queries.summary(workspaceId, connectionId);
+        SnapshotInfo snapshot = summary.snapshot()
                 .map(s -> new SnapshotInfo(s.id(), s.discoveredAt().atOffset(ZoneOffset.UTC), s.entityCount(),
                         s.relationshipCount(), s.truncated()))
                 .orElse(null);
-        return ResponseEntity.ok(new SchemaSummary(connectionId, snapshot));
+        SchemaViews.ChangeCounts changes = summary.recentChanges();
+        return ResponseEntity.ok(new SchemaSummary(connectionId, snapshot,
+                new RecentChanges(changes.since().atOffset(ZoneOffset.UTC), changes.total(), changes.breaking())));
     }
 
     @Override

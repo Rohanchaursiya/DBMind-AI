@@ -30,7 +30,10 @@ type EditConnectionPageProps = {
   workspaceId: string;
   connectionId: string;
   canManage: boolean;
+  /** Leaving without deleting (e.g. Cancel). */
   onDone: () => void;
+  /** After the connection was deleted; defaults to `onDone`. */
+  onDeleted?: () => void;
   /** Extra sections from other features (e.g. discovery), shown under the connection test. */
   children?: ReactNode;
 };
@@ -40,6 +43,7 @@ export function EditConnectionPage({
   connectionId,
   canManage,
   onDone,
+  onDeleted = onDone,
   children,
 }: EditConnectionPageProps) {
   const connection = useConnection(workspaceId, connectionId);
@@ -107,7 +111,7 @@ export function EditConnectionPage({
                 destructive
                 onConfirm={async () => {
                   await remove.mutateAsync();
-                  onDone();
+                  onDeleted();
                 }}
               />
             </CardContent>

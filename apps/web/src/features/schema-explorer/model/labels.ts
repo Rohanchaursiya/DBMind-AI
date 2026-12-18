@@ -24,19 +24,3 @@ export function formatRowEstimate(
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   return `≈ ${compact.format(rows)} ${kind === "COLLECTION" ? "documents" : "rows"}`;
 }
-
-export function formatBytes(bytes: number | undefined): string | undefined {
-  if (bytes === undefined) return undefined;
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit] ?? "B"}`;
-}
-
-export function formatPercent(share: number): string {
-  return `${String(Math.round(share * 100))}%`;
-}

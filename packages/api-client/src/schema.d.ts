@@ -453,6 +453,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The latest statistics of a connected database
+         * @description Every metric is always listed. One that has not been measured says why (status and reason) instead of showing zero. Statistics are read with each successful discovery.
+         */
+        get: operations["getDatabaseOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/connections/{connectionId}/schema/graph": {
         parameters: {
             query?: never;
@@ -694,6 +717,14 @@ export interface components {
             /** Format: uuid */
             connectionId: string;
             snapshot?: components["schemas"]["SnapshotInfo"];
+            recentChanges: components["schemas"]["RecentChanges"];
+        };
+        /** @description Changes detected in the last 7 days. */
+        RecentChanges: {
+            /** Format: date-time */
+            since: string;
+            total: number;
+            breaking: number;
         };
         SnapshotInfo: {
             /** Format: uuid */
@@ -800,6 +831,40 @@ export interface components {
         SchemaChangePage: components["schemas"]["PageInfo"] & {
             items: components["schemas"]["SchemaChangeInfo"][];
         };
+        DatabaseOverview: {
+            /** Format: uuid */
+            connectionId: string;
+            /**
+             * Format: date-time
+             * @description When the statistics were read; absent before the first successful discovery.
+             */
+            collectedAt?: string;
+            metrics: components["schemas"]["Metric"][];
+        };
+        Metric: {
+            key: components["schemas"]["MetricKey"];
+            unit: components["schemas"]["MetricUnit"];
+            status: components["schemas"]["MetricStatus"];
+            /**
+             * Format: double
+             * @description Present exactly when the status is AVAILABLE.
+             */
+            value?: number;
+            /** @description Why the metric has no value, in words a user can act on. */
+            reason?: string;
+        };
+        /** @enum {string} */
+        MetricKey: "DATABASE_SIZE" | "INDEX_SIZE" | "INDEX_COUNT" | "ESTIMATED_ROWS" | "CONNECTIONS" | "CACHE_HIT_RATIO" | "UPTIME";
+        /**
+         * @description RATIO is between 0 and 1.
+         * @enum {string}
+         */
+        MetricUnit: "BYTES" | "COUNT" | "RATIO" | "SECONDS";
+        /**
+         * @description AVAILABLE has a value. UNAVAILABLE could be measured but was not (missing permission, no data yet). NOT_SUPPORTED cannot be measured on this engine.
+         * @enum {string}
+         */
+        MetricStatus: "AVAILABLE" | "UNAVAILABLE" | "NOT_SUPPORTED";
         GraphNode: {
             /** Format: uuid */
             id: string;
@@ -1582,6 +1647,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaChangePage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDatabaseOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: components["parameters"]["WorkspaceId"];
+                connectionId: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseOverview"];
                 };
             };
             default: components["responses"]["Problem"];

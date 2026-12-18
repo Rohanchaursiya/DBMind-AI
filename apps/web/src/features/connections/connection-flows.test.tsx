@@ -112,7 +112,9 @@ describe("connections", () => {
   it("deletes a connection after confirming", async () => {
     fakeConnectionsApi([connectionFixture]);
     const user = userEvent.setup();
-    const { router } = renderAppAt(inWorkspace(`/connections/${connectionFixture.id}`));
+    const { router } = renderAppAt(
+      inWorkspace(`/connections/${connectionFixture.id}?db=${connectionFixture.id}`),
+    );
 
     await user.click(await screen.findByRole("button", { name: "Delete connection" }));
     await user.click(
@@ -121,6 +123,23 @@ describe("connections", () => {
 
     expect(await screen.findByText("No databases connected yet")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(inWorkspace("/connections"));
+    expect(router.state.location.search).not.toHaveProperty("db"); // a deleted database is no longer selected
+  });
+
+  it("opening a connection selects its database for the other modules", async () => {
+    fakeConnectionsApi([connectionFixture]);
+    const user = userEvent.setup();
+    const { router } = renderAppAt(inWorkspace("/connections"));
+
+    await user.click(await screen.findByRole("link", { name: connectionFixture.name }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ db: connectionFixture.id });
+    });
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "href",
+      inWorkspace(`?db=${connectionFixture.id}`),
+    );
   });
 
   it("shows a duplicate name from the server above the form", async () => {

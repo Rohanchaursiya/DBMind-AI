@@ -1,6 +1,7 @@
 package ai.dbmind.adapter.spi;
 
 import ai.dbmind.adapter.spi.schema.SchemaModel;
+import ai.dbmind.adapter.spi.stats.DatabaseStats;
 
 /**
  * One implementation per database engine. Adapters are independent of each other and of Spring.
@@ -23,5 +24,15 @@ public interface DatabaseAdapter {
      */
     default SchemaModel discoverSchema(ConnectionConfig config) {
         throw new UnsupportedCapabilityException(Capability.DISCOVER_SCHEMA, type() + " discovery is not implemented yet");
+    }
+
+    /**
+     * Reads size, counts and activity from the engine's own statistics (never by scanning data).
+     * A metric that cannot be read is reported as unavailable with a reason, not left out.
+     *
+     * @throws DiscoveryException when the database cannot be reached at all
+     */
+    default DatabaseStats collectStats(ConnectionConfig config) {
+        throw new UnsupportedCapabilityException(Capability.DATABASE_STATS, type() + " statistics are not implemented yet");
     }
 }

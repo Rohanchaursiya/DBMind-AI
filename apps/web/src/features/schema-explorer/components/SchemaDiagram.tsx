@@ -1,3 +1,4 @@
+import { formatPercent } from "@/shared/lib/format";
 import { Skeleton } from "@dbmind/ui";
 import {
   Background,
@@ -11,7 +12,6 @@ import {
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { SchemaGraph } from "../api/schema";
 import { layoutGraph } from "../model/layout";
-import { formatPercent } from "../model/labels";
 import { type EntityFlowNode, EntityNode } from "./EntityNode";
 
 const nodeTypes = { entity: EntityNode };

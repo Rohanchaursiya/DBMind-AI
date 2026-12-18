@@ -1,7 +1,8 @@
+import { formatBytes, formatPercent } from "@/shared/lib/format";
 import { Badge, Button } from "@dbmind/ui";
 import { KeyRound, X } from "lucide-react";
 import type { EntityDetail, FieldInfo, RelationshipInfo } from "../api/schema";
-import { formatBytes, formatPercent, formatRowEstimate, KIND_LABELS } from "../model/labels";
+import { formatRowEstimate, KIND_LABELS } from "../model/labels";
 
 type EntityDetailsProps = {
   entity: EntityDetail;

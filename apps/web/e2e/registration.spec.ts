@@ -77,6 +77,16 @@ test("a new user signs up, confirms, creates a workspace, connects, tests and di
   });
   await expect(page.getByText("After the connection was added", { exact: false })).toBeVisible();
 
+  // Overview: statistics read with the discovery, next to structure and health
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByText("Sample shop · PostgreSQL 17")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Database size" })).toContainText(/\d+(\.\d)? (KB|MB)/);
+  await expect(page.getByRole("region", { name: "Server uptime" })).not.toContainText("Not available");
+  await expect(page.getByRole("region", { name: "Structure" })).toContainText(
+    "Tables, views and collections5",
+  );
+  await expect(page.getByRole("region", { name: "Connection", exact: true })).toContainText("Connected");
+
   // MongoDB: the structure is inferred from sampled documents
   await page.getByRole("link", { name: "Database Connections" }).click();
   await page.getByRole("link", { name: "Add connection" }).click();

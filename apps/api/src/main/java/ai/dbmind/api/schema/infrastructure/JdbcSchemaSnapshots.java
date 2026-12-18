@@ -1,6 +1,7 @@
 package ai.dbmind.api.schema.infrastructure;
 
 import ai.dbmind.api.schema.application.SchemaSnapshots;
+import ai.dbmind.api.schema.application.SchemaViews;
 import ai.dbmind.api.schema.application.SchemaViews.Change;
 import ai.dbmind.api.schema.application.SchemaViews.Edge;
 import ai.dbmind.api.schema.application.SchemaViews.Entity;
@@ -187,6 +188,16 @@ class JdbcSchemaSnapshots implements SchemaSnapshots {
                 .list();
         return CursorPage.from(rows, page, change -> change.detectedAt() + CURSOR_SEPARATOR + change.position()
                 + CURSOR_SEPARATOR + change.id());
+    }
+
+    @Override
+    public SchemaViews.ChangeCounts changeCounts(UUID connectionId, java.time.Instant since) {
+        return jdbc.sql("""
+                SELECT count(*), count(*) FILTER (WHERE breaking)
+                FROM schema_changes WHERE connection_id = ? AND detected_at >= ?""")
+                .params(connectionId, java.sql.Timestamp.from(since))
+                .query((rs, row) -> new SchemaViews.ChangeCounts(since, rs.getInt(1), rs.getInt(2)))
+                .single();
     }
 
     private List<Field> fields(UUID entityId) {
