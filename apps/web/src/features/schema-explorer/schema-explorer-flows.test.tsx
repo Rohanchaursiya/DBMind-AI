@@ -2,7 +2,7 @@ import type { Schemas } from "@dbmind/api-client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { connectionFixture, fixtures, inWorkspace, signedIn } from "@/shared/test/handlers";
 import { renderAppAt } from "@/shared/test/render-app";
 import { server } from "@/shared/test/server";
@@ -164,6 +164,12 @@ function discovered() {
     ),
   );
 }
+
+// The page is lazily loaded (React Flow and ELK are large). Import it once up front, so that the
+// first test does not spend its findBy timeout on the import: slower CI runners exceeded it.
+beforeAll(async () => {
+  await import("./pages/SchemaExplorerPage");
+});
 
 beforeEach(() => {
   server.use(...signedIn);

@@ -5,7 +5,7 @@ WORKDIR /src
 COPY . .
 # The image ships the same Gradle version as the wrapper, so no download is needed;
 # the cache mount keeps dependencies between builds.
-RUN --mount=type=cache,target=/home/gradle/.gradle \
+RUN --mount=type=cache,target=/home/gradle/.gradle,sharing=locked \
     gradle :apps:collector:bootJar --no-daemon -q
 
 FROM eclipse-temurin:21-jre
