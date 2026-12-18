@@ -63,7 +63,10 @@ export const signedIn = [
     HttpResponse.json({ items: [] }),
   ),
   http.get("*/api/v1/workspaces/:workspaceId/connections/:connectionId/schema", ({ params }) =>
-    HttpResponse.json({ connectionId: params.connectionId }),
+    HttpResponse.json({
+      connectionId: String(params.connectionId),
+      recentChanges: { since: new Date().toISOString(), total: 0, breaking: 0 },
+    } satisfies Partial<Schemas["SchemaSummary"]>),
   ),
 ];
 

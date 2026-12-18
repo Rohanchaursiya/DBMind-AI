@@ -2,11 +2,13 @@ package ai.dbmind.collector.discovery;
 
 import ai.dbmind.adapter.spi.AdapterRegistry;
 import ai.dbmind.adapter.spi.ConnectionConfig;
+import ai.dbmind.adapter.spi.DatabaseAdapter;
 import ai.dbmind.adapter.spi.DatabaseType;
 import ai.dbmind.adapter.spi.DiscoveryException;
 import ai.dbmind.adapter.spi.UnsupportedCapabilityException;
 import ai.dbmind.adapter.spi.schema.SchemaDiff;
 import ai.dbmind.adapter.spi.schema.SchemaModel;
+import ai.dbmind.adapter.spi.stats.DatabaseStats;
 import ai.dbmind.collector.discovery.RunQueue.ClaimedRun;
 import ai.dbmind.collector.discovery.TargetDatabase.Target;
 import ai.dbmind.core.crypto.SecretCodec;
@@ -18,6 +20,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -33,17 +36,19 @@ class DiscoveryJob {
     private final TargetDatabase targets;
     private final ConnectionSecrets secrets;
     private final SnapshotStore snapshots;
+    private final StatsStore stats;
     private final AdapterRegistry adapters;
     private final HostPolicy hostPolicy;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     DiscoveryJob(RunQueue queue, TargetDatabase targets, ConnectionSecrets secrets, SnapshotStore snapshots,
-            AdapterRegistry adapters, HostPolicy hostPolicy, TransactionTemplate transaction, Clock clock) {
+            StatsStore stats, AdapterRegistry adapters, HostPolicy hostPolicy, TransactionTemplate transaction, Clock clock) {
         this.queue = queue;
         this.targets = targets;
         this.secrets = secrets;
         this.snapshots = snapshots;
+        this.stats = stats;
         this.adapters = adapters;
         this.hostPolicy = hostPolicy;
         this.transaction = transaction;
@@ -60,8 +65,10 @@ class DiscoveryJob {
         try {
             secret = secrets.open(target.id(), target.sealedSecret());
             checkHosts(target, secret);
-            SchemaModel model = adapters.get(DatabaseType.valueOf(target.type())).discoverSchema(configFor(target, secret));
-            record(run, model);
+            DatabaseAdapter adapter = adapters.get(DatabaseType.valueOf(target.type()));
+            ConnectionConfig config = configFor(target, secret);
+            SchemaModel model = adapter.discoverSchema(config);
+            record(run, model, collectStats(run, adapter, config));
             log.info("Discovery {} for connection {} found {} entities", run.id(), run.connectionId(),
                     model.entities().size());
         } catch (BlockedHostException e) {
@@ -78,7 +85,17 @@ class DiscoveryJob {
         }
     }
 
-    private void record(ClaimedRun run, SchemaModel model) {
+    /** Statistics are a bonus: if they cannot be read, the discovery still succeeds. */
+    private @Nullable DatabaseStats collectStats(ClaimedRun run, DatabaseAdapter adapter, ConnectionConfig config) {
+        try {
+            return adapter.collectStats(config);
+        } catch (RuntimeException e) {
+            log.warn("Discovery {}: statistics could not be collected: {}", run.id(), e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private void record(ClaimedRun run, SchemaModel model, @Nullable DatabaseStats databaseStats) {
         String fingerprint = model.fingerprint();
         transaction.executeWithoutResult(status -> {
             var latest = snapshots.latest(run.connectionId());
@@ -92,6 +109,9 @@ class DiscoveryJob {
                 // The first snapshot is the baseline; later ones record what changed since the previous.
                 latest.ifPresent(previous -> snapshots.saveChanges(run.connectionId(), snapshotId,
                         previous.snapshotId(), SchemaDiff.between(snapshots.load(previous.snapshotId()), model), now));
+            }
+            if (databaseStats != null) {
+                stats.save(run.connectionId(), run.id(), databaseStats, clock.instant());
             }
             queue.succeed(run.id(), snapshotId, model.entities().size(), changed, clock.instant());
         });

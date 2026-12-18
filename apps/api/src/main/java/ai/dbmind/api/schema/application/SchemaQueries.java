@@ -4,14 +4,14 @@ import ai.dbmind.api.connection.api.ConnectionDirectory;
 import ai.dbmind.api.schema.application.SchemaSnapshots.EntityFilter;
 import ai.dbmind.api.schema.application.SchemaViews.EntityDetail;
 import ai.dbmind.api.schema.application.SchemaViews.Graph;
-import ai.dbmind.api.schema.application.SchemaViews.Snapshot;
 import ai.dbmind.api.shared.error.NotFoundException;
 import ai.dbmind.api.shared.pagination.CursorPage;
 import ai.dbmind.api.shared.pagination.PageQuery;
 import ai.dbmind.api.workspace.api.WorkspaceAccess;
 import ai.dbmind.api.workspace.api.WorkspaceRole;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,20 +23,26 @@ public class SchemaQueries {
     /** More than this many boxes is not a readable diagram; the list and search cover the rest. */
     public static final int MAX_GRAPH_NODES = 1_000;
 
+    /** How far back the summary counts changes. */
+    static final Duration RECENT_CHANGES = Duration.ofDays(7);
+
     private final SchemaSnapshots snapshots;
     private final ConnectionDirectory connections;
     private final WorkspaceAccess access;
+    private final Clock clock;
 
-    SchemaQueries(SchemaSnapshots snapshots, ConnectionDirectory connections, WorkspaceAccess access) {
+    SchemaQueries(SchemaSnapshots snapshots, ConnectionDirectory connections, WorkspaceAccess access, Clock clock) {
         this.snapshots = snapshots;
         this.connections = connections;
         this.access = access;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public Optional<Snapshot> summary(UUID workspaceId, UUID connectionId) {
+    public SchemaViews.Summary summary(UUID workspaceId, UUID connectionId) {
         requireConnection(workspaceId, connectionId);
-        return snapshots.latest(connectionId);
+        return new SchemaViews.Summary(snapshots.latest(connectionId),
+                snapshots.changeCounts(connectionId, clock.instant().minus(RECENT_CHANGES)));
     }
 
     @Transactional(readOnly = true)

@@ -7,6 +7,7 @@ import ai.dbmind.adapter.spi.DatabaseAdapter;
 import ai.dbmind.adapter.spi.DatabaseType;
 import ai.dbmind.adapter.spi.DiscoveryException;
 import ai.dbmind.adapter.spi.schema.SchemaModel;
+import ai.dbmind.adapter.spi.stats.DatabaseStats;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -67,6 +68,15 @@ public class PostgresAdapter implements DatabaseAdapter {
     public SchemaModel discoverSchema(ConnectionConfig config) {
         try (Connection conn = open(config, DISCOVERY_STATEMENT_TIMEOUT)) {
             return new PostgresSchemaReader(conn).read();
+        } catch (SQLException e) {
+            throw new DiscoveryException("[%s] %s".formatted(e.getSQLState(), e.getMessage()), e);
+        }
+    }
+
+    @Override
+    public DatabaseStats collectStats(ConnectionConfig config) {
+        try (Connection conn = open(config)) {
+            return new PostgresStatsReader(conn).read();
         } catch (SQLException e) {
             throw new DiscoveryException("[%s] %s".formatted(e.getSQLState(), e.getMessage()), e);
         }

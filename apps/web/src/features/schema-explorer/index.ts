@@ -5,3 +5,6 @@ import { lazy } from "react";
 export const SchemaExplorerPage = lazy(() =>
   import("./pages/SchemaExplorerPage").then((module) => ({ default: module.SchemaExplorerPage })),
 );
+
+// Hooks other features may compose (small: they do not pull in the diagram).
+export { useSchemaSummary } from "./api/schema";

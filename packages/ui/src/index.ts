@@ -29,6 +29,7 @@ export { EmptyState } from "./patterns/EmptyState";
 export { ErrorState } from "./patterns/ErrorState";
 export { FormField } from "./patterns/FormField";
 export { PageHeader } from "./patterns/PageHeader";
+export { StatCard } from "./patterns/StatCard";
 
 export {
   Sidebar,

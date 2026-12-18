@@ -7,6 +7,7 @@ import ai.dbmind.adapter.spi.DatabaseAdapter;
 import ai.dbmind.adapter.spi.DatabaseType;
 import ai.dbmind.adapter.spi.DiscoveryException;
 import ai.dbmind.adapter.spi.schema.SchemaModel;
+import ai.dbmind.adapter.spi.stats.DatabaseStats;
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoCredential;
@@ -72,6 +73,17 @@ public class MongoAdapter implements DatabaseAdapter {
     public SchemaModel discoverSchema(ConnectionConfig config) {
         try (MongoClient client = open(config)) {
             return new MongoSchemaReader(client.getDatabase(config.database())).read();
+        } catch (MongoException e) {
+            throw new DiscoveryException("[%d] %s".formatted(e.getCode(), e.getMessage()), e);
+        }
+    }
+
+    @Override
+    public DatabaseStats collectStats(ConnectionConfig config) {
+        try (MongoClient client = open(config)) {
+            var database = client.getDatabase(config.database());
+            database.runCommand(new Document("ping", 1)); // unreachable is an error, not a set of unavailable metrics
+            return new MongoStatsReader(database).read();
         } catch (MongoException e) {
             throw new DiscoveryException("[%d] %s".formatted(e.getCode(), e.getMessage()), e);
         }

@@ -133,6 +133,12 @@ class DiscoveryWorkerIT {
                 SELECT count(*) FROM schema_fields sf JOIN schema_entities e ON e.id = sf.entity_id
                 WHERE e.snapshot_id = ? AND sf.primary_key""").param(snapshot).query(Long.class).single())
                 .isEqualTo(2);
+        assertThat(jdbc.sql("""
+                SELECT v.metric || ':' || v.status FROM database_stat_values v
+                JOIN database_stats s ON s.id = v.stats_id WHERE s.run_id = ? AND v.metric IN ('DATABASE_SIZE', 'UPTIME')
+                ORDER BY v.metric""").param(run).query(String.class).list())
+                .as("statistics are read with the discovery")
+                .containsExactly("DATABASE_SIZE:AVAILABLE", "UPTIME:AVAILABLE");
     }
 
     @Test

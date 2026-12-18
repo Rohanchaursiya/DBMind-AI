@@ -167,6 +167,29 @@ class SchemaApiIT {
     }
 
     @Test
+    void theSummaryCountsChangesOfTheLastSevenDays() {
+        assertThat(get("/schema")).bodyJson()
+                .hasPathSatisfying("$.recentChanges.total", n -> assertThat(n).isEqualTo(0))
+                .hasPathSatisfying("$.recentChanges.breaking", n -> assertThat(n).isEqualTo(0));
+
+        seed();
+        UUID snapshot = jdbc.sql("SELECT id FROM schema_snapshots WHERE connection_id = ?")
+                .param(UUID.fromString(connection)).query(UUID.class).single();
+        java.time.Instant now = java.time.Instant.now();
+        change(snapshot, now.minus(java.time.Duration.ofDays(1)).toString(), 0, "FIELD_REMOVED", "orders", "note", true);
+        change(snapshot, now.minus(java.time.Duration.ofDays(2)).toString(), 0, "FIELD_ADDED", "orders", "note", false);
+        change(snapshot, now.minus(java.time.Duration.ofDays(10)).toString(), 0, "ENTITY_ADDED", "orders", null, false);
+
+        MvcTestResult summary = get("/schema");
+        assertThat(summary).bodyJson()
+                .hasPathSatisfying("$.recentChanges.total", n -> assertThat(n).isEqualTo(2))
+                .hasPathSatisfying("$.recentChanges.breaking", n -> assertThat(n).isEqualTo(1));
+        java.time.Instant weekAgo = now.minus(java.time.Duration.ofDays(7));
+        assertThat(java.time.Instant.parse(JsonPath.read(body(summary), "$.recentChanges.since")))
+                .isBetween(weekAgo.minusSeconds(60), weekAgo.plusSeconds(60));
+    }
+
+    @Test
     void schemasAreInvisibleOutsideTheirWorkspace() {
         seed();
         SignedIn mallory = users.create("Mallory");
