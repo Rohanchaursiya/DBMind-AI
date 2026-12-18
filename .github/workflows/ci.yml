@@ -64,6 +64,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          # v5 caches the package manager named in package.json by default, which needs pnpm
+          # before corepack (next step) has installed it.
+          package-manager-cache: false
       - run: corepack enable && pnpm install --frozen-lockfile
       - name: Generated API client is up to date
         run: pnpm gen:api && git diff --exit-code packages/api-client/src/schema.d.ts
@@ -83,6 +86,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          # v5 caches the package manager named in package.json by default, which needs pnpm
+          # before corepack (next step) has installed it.
+          package-manager-cache: false
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm --filter @dbmind/web exec playwright install --with-deps chromium
       - name: Start the API, collector, databases and Mailpit
