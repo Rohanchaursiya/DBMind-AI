@@ -30,6 +30,7 @@ export { ErrorState } from "./patterns/ErrorState";
 export { FormField } from "./patterns/FormField";
 export { PageHeader } from "./patterns/PageHeader";
 export { StatCard } from "./patterns/StatCard";
+export { ThemeToggle } from "./patterns/ThemeToggle";
 
 export {
   Sidebar,

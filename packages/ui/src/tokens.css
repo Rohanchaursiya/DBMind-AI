@@ -4,7 +4,11 @@
  * Consumers import this after "tailwindcss".
  */
 
+/* dark: utilities follow the theme class on <html> (set by the app), not the operating system. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.21 0.006 285.9);
   --surface: oklch(1 0 0);
@@ -23,6 +27,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.141 0.005 285.8);
   --foreground: oklch(0.985 0 0);
   --surface: oklch(0.21 0.006 285.9);
